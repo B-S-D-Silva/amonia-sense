@@ -74,7 +74,7 @@
                         (dia * 17 + semente * 3 + indice * 19) % 48;
 
                     vazamentos.push({
-                        sensor: 'Sensor ' + (1 + (dia + mes + indice * 2) % 6),
+                        sensor: 'Sensor ' + (1 + (dia + mes + indice * 2) % 5),
                         sala: 'Sala de desossa bovina',
                         inicio: formatarHora(inicioMinutos),
                         fim: formatarHora(inicioMinutos + duracaoMinutos),

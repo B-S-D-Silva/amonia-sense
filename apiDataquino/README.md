@@ -29,7 +29,7 @@ npm start
 
 _O comando acima irá iniciar sua API e efetuar os comandos de acordo com a sua parametrização feita nos passos anteriores._
 
-5. Para visualizar o painel, inicie a API com `npm start` e abra **http://localhost:3300**. Os dados também estão disponíveis no endpoint **http://localhost:3300/sensores/gas**. O painel depende do Arduino estar conectado e enviando leituras; sem ele, o endpoint retorna uma lista vazia. A folha de estilos do painel é carregada de `web-data-viz/public/css/styleDash.css`, então mantenha essa pasta ao lado de `apiDataquino`.
+5. Para visualizar o painel, inicie a API com `npm start` e abra **http://localhost:3300**. Os dados também estão disponíveis nos endpoints **http://localhost:3300/sensores/gas** e **http://localhost:3300/sensores/gas/estado**. O endpoint de estado informa o último PPM e marca o sensor como inativo quando não recebe novas leituras por 10 segundos. O painel depende do Arduino estar conectado e enviando leituras; sem ele, o endpoint `/sensores/gas` retorna uma lista vazia. A folha de estilos do painel é carregada de `web-data-viz/public/css/styleDash.css`, então mantenha essa pasta ao lado de `apiDataquino`.
 
 Se a porta 3300 já estiver em uso, encerre a outra aplicação que a está usando ou, no PowerShell, execute `$env:PORT=3301` antes de `npm start` e abra **http://localhost:3301**.
 

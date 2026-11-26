@@ -54,7 +54,7 @@
             <span id="descricaoDia">Clique em um evaporador para ver as leituras do dia.</span>
         </div>
 
-        <p class="data-notice">Dados demonstrativos. As leituras e a disponibilidade dos sensores são simuladas.</p>
+        <p class="data-notice">O Sensor 1 usa dados reais da API; os Sensores 2 a 5 são demonstrativos e o Sensor 6 permanece inativo.</p>
 
         <section class="cards" aria-label="Resumo do dia">
 
@@ -65,10 +65,10 @@
 
                 <div class="valor">
                     <span id="totalEvaporadores">6/6</span>
-                    <small>monitorados</small>
+                    <small>ativos</small>
                 </div>
                 <div class="linha2"></div>
-                <small>Todos os sensores ativos.</small>
+                <small id="statusSensores">Aguardando leituras dos sensores.</small>
             </div>
 
             <div class="card vazamentos" id="cardVazamentos" data-state="stable">
@@ -204,7 +204,8 @@
             nome.textContent = evaporador.nome;
 
             var sensor = document.createElement('p');
-            sensor.textContent = evaporador.sensor + (evaporador.id === 1 ? '' : ' (simulado)');
+            sensor.textContent = evaporador.sensor + (evaporador.id === 1 ? '' :
+                (evaporador.id === 6 ? ' (inativo)' : ' (simulado)'));
 
             identificacao.append(nome, sensor);
 
@@ -227,7 +228,8 @@
 
             var pico = document.createElement('span');
             pico.className = 'evaporador-acao';
-            pico.textContent = 'Pico de ' + DadosEvaporadores.formatarPpm(resumo.pico) + ' ppm';
+            pico.textContent = resumo.estado.chave === 'inactive' ? 'Sem leitura' :
+                'Pico de ' + DadosEvaporadores.formatarPpm(resumo.pico) + ' ppm';
 
             var link = document.createElement('span');
             link.className = 'evaporador-link';
@@ -241,17 +243,25 @@
 
         function atualizarResumo(analises) {
             var vazando = analises.filter(function (item) {
-                return item.resumo.estado.chave !== 'stable';
+                return item.resumo.estado.chave === 'attention' || item.resumo.estado.chave === 'critical';
             });
+            var ativos = analises.filter(function (item) {
+                return item.resumo.estado.chave !== 'inactive';
+            }).length;
+            var inativos = analises.length - ativos;
 
             var pior = vazando.reduce(function (maior, item) {
                 return !maior || item.resumo.atual > maior.resumo.atual ? item : maior;
             }, null);
 
-            totalEvaporadores.textContent = analises.length + '/' + analises.length;
+            totalEvaporadores.textContent = ativos + '/' + analises.length;
             totalVazamentos.textContent = String(vazando.length);
             unidadeVazamentos.textContent = vazando.length === 1 ? 'evaporador' : 'evaporadores';
-            contadorEvaporadores.textContent = analises.length + '/' + analises.length + ' evaporadores monitorados';
+            document.getElementById('statusSensores').textContent = inativos === 0
+                ? 'Todos os sensores estão captando dados.'
+                : inativos + (inativos === 1 ? ' sensor inativo.' : ' sensores inativos.');
+            contadorEvaporadores.textContent = ativos + '/' + analises.length + ' ativos · ' +
+                inativos + (inativos === 1 ? ' inativo' : ' inativos');
 
             if (vazando.length === 0) {
                 cardVazamentos.dataset.state = 'stable';
@@ -267,6 +277,10 @@
                 estadoNivel.textContent = pior.resumo.estado.rotulo;
                 estadoNivel.dataset.state = pior.resumo.estado.chave;
                 estadoDescricao.textContent = pior.evaporador.nome + ' · ' + pior.resumo.estado.acao;
+            } else if (inativos > 0) {
+                estadoNivel.textContent = 'Monitoramento parcial';
+                estadoNivel.dataset.state = 'inactive';
+                estadoDescricao.textContent = inativos + (inativos === 1 ? ' sensor sem leitura' : ' sensores sem leitura');
             } else {
                 estadoNivel.textContent = 'Estável';
                 estadoNivel.dataset.state = 'stable';

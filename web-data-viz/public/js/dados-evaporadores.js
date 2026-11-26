@@ -9,13 +9,12 @@
         'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
         'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
     ];
-
     var evaporadores = [
         {
             id: 1,
             nome: 'Evaporador 1',
             sensor: 'Sensor 1',
-            leiturasHoje: Array(24).fill(0)
+            leiturasHoje: Array(24).fill(null)
         },
         {
             id: 2,
@@ -126,6 +125,8 @@
     }
 
     function gerarPpmSimulado(evaporador) {
+        if (evaporador.id === 6) return null;
+
         var restantes = evaporador.amostrasEmAlerta || 0;
         if (restantes === 0 && Math.random() < 0.02) restantes = 5;
 
@@ -136,12 +137,17 @@
 
     function atualizarSimulacoes() {
         var hora = new Date().getHours();
-        evaporadores.slice(1).forEach(function (evaporador) {
+        evaporadores.slice(1, 5).forEach(function (evaporador) {
             evaporador.leiturasHoje[hora] = gerarPpmSimulado(evaporador);
         });
     }
 
     function acompanharSimulacao(evaporador, renderizar) {
+        if (evaporador.id === 6) {
+            renderizar({ leituras: Array(24).fill(null), recentes: [] });
+            return;
+        }
+
         var recentes = [];
         function atualizar() {
             var agora = new Date();
@@ -157,10 +163,14 @@
 
     function obterLeituras(evaporador, dataISO) {
         if (dataISO === dataHojeISO()) return evaporador.leiturasHoje.slice();
-        return Array(24).fill(evaporador.id === 1 ? 0 : null);
+        return Array(24).fill(null);
     }
 
     function obterEstado(valor) {
+        if (!Number.isFinite(valor)) {
+            return { rotulo: 'Inativo', acao: 'Sem captação de dados', chave: 'inactive' };
+        }
+
         if (valor < 1) {
             return { rotulo: 'Estável', acao: 'Manter rotina', chave: 'stable' };
         }
@@ -173,38 +183,78 @@
     }
 
     async function acompanharEvaporador1(data, renderizar, tempoReal = false) {
+        var consultarTempoReal = tempoReal || data === dataHojeISO();
+        var leituras = Array(24).fill(null);
+        var picos = Array(24).fill(null);
+        var recentes = [];
+        var atual = null;
+        var ativo = false;
+
         try {
-            var resposta = await fetch('/medidas/evaporador-1/' + encodeURIComponent(data) + (tempoReal ? '?tempoReal=1' : ''));
+            var resposta = await fetch('/medidas/evaporador-1/' + encodeURIComponent(data) + (consultarTempoReal ? '?tempoReal=1' : ''));
             if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
 
             var dados = await resposta.json();
-            var horas = tempoReal ? dados.horas : dados;
-            var leituras = Array(24).fill(null);
-            var picos = Array(24).fill(null);
+            var horas = consultarTempoReal ? dados.horas : dados;
             horas.forEach(function (hora) {
                 leituras[hora.hora] = Number(hora.ultima);
                 picos[hora.hora] = Number(hora.pico);
             });
-            renderizar({ leituras: leituras, picos: picos, recentes: tempoReal ? dados.recentes : [] });
+            recentes = consultarTempoReal ? dados.recentes : [];
         } catch (erro) {
-            console.error('Erro ao atualizar o Evaporador 1:', erro);
-            renderizar({ leituras: Array(24).fill(null), erro: true });
-        } finally {
-            if (data === dataHojeISO()) {
-                setTimeout(function () { acompanharEvaporador1(data, renderizar, tempoReal); }, 1000);
+            console.error('Erro ao consultar o histórico do Evaporador 1:', erro);
+        }
+
+        if (data === dataHojeISO()) {
+            try {
+                var respostaSensor = await fetch('http://localhost:3300/sensores/gas/estado', { cache: 'no-store' });
+                if (!respostaSensor.ok) throw new Error('HTTP ' + respostaSensor.status);
+
+                var estadoSensor = await respostaSensor.json();
+                var capturadoEm = Number(estadoSensor.capturadoEm);
+                var ppm = Number(estadoSensor.ppm);
+                var idadeCaptura = Date.now() - capturadoEm;
+                ativo = estadoSensor.ativo === true && Number.isFinite(ppm) &&
+                    Number.isFinite(capturadoEm) && idadeCaptura >= 0 && idadeCaptura <= 10000;
+
+                if (ativo) {
+                    atual = ppm;
+                    var horaAtual = new Date().getHours();
+                    leituras[horaAtual] = ppm;
+                    picos[horaAtual] = Number.isFinite(picos[horaAtual])
+                        ? Math.max(picos[horaAtual], ppm)
+                        : ppm;
+                    recentes.push({ horario: new Date().toLocaleTimeString('pt-BR'), ppm: ppm });
+                    if (recentes.length > 60) recentes.shift();
+                }
+            } catch (erro) {
+                ativo = false;
+                atual = null;
             }
+        } else {
+            var leiturasValidas = leituras.filter(Number.isFinite);
+            ativo = leiturasValidas.length > 0;
+            atual = ativo ? leiturasValidas[leiturasValidas.length - 1] : null;
+        }
+
+        renderizar({ leituras: leituras, picos: picos, recentes: recentes, ativo: ativo, atual: atual });
+
+        if (data === dataHojeISO()) {
+            setTimeout(function () { acompanharEvaporador1(data, renderizar, tempoReal); }, 1000);
         }
     }
 
     function obterResumo(evaporador, dataISO, capturas) {
         var leituras = capturas ? capturas.leituras : obterLeituras(evaporador, dataISO);
         var validas = leituras.filter(Number.isFinite);
-        var atual = validas.length ? validas[validas.length - 1] : null;
+        var atual = capturas && Object.prototype.hasOwnProperty.call(capturas, 'atual')
+            ? capturas.atual
+            : (validas.length ? validas[validas.length - 1] : null);
         var picos = capturas && capturas.picos ? capturas.picos : leituras;
         var pico = validas.length ? Math.max.apply(null, picos.filter(Number.isFinite)) : null;
-        var estado = atual === null ?
-            { rotulo: capturas && capturas.erro ? 'Leitura indisponível' : 'Sem leitura', acao: 'Aguardando dados do sensor', chave: 'stable' } :
-            obterEstado(atual);
+        var captacaoInativa = evaporador.id === 6 ||
+            (evaporador.id === 1 && capturas && capturas.ativo === false) || atual === null;
+        var estado = captacaoInativa ? obterEstado(null) : obterEstado(atual);
         var alertas = [];
 
         picos.forEach(function (valor, indice) {
@@ -237,6 +287,7 @@
 
         alvos.forEach(function (item) {
             var resumo = obterResumo(item, dataISO);
+            if (!Number.isFinite(resumo.pico)) return;
             var chave = obterEstado(resumo.pico).chave;
 
             if (ranking[chave] > ranking[pior]) {

@@ -44,7 +44,10 @@ function buscarLeiturasEvaporador1(data) {
 
 function buscarLeiturasRecentesEvaporador1(data) {
     return database.executar(`
-        SELECT DATE_FORMAT(dataHora, '%H:%i:%s') AS horario, concentracaoAmonia AS ppm
+         SELECT idDado AS id,
+             DATE_FORMAT(dataHora, '%H:%i:%s') AS horario,
+             UNIX_TIMESTAMP(dataHora) * 1000 AS timestamp,
+             concentracaoAmonia AS ppm
         FROM Dado_captado
         WHERE fkSensor = 1 AND dataHora >= ? AND dataHora < DATE_ADD(?, INTERVAL 1 DAY)
           AND concentracaoAmonia IS NOT NULL

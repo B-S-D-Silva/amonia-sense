@@ -17,6 +17,7 @@ const normalizarIdentificador = (valor) => String(valor ?? '').replace(/^0x/i, '
 // função para comunicação serial
 const serial = async (
     valoresSensorGas,
+    estadoSensorGas,
 ) => {
 
     // conexão com o banco de dados MySQL
@@ -85,6 +86,8 @@ arduino.pipe(new ReadlineParser({ delimiter: '\r\n' })).on('data', async (data) 
 
     if (Number.isFinite(sensorGas)) {
         valoresSensorGas.push(sensorGas);
+        estadoSensorGas.ppm = sensorGas;
+        estadoSensorGas.capturadoEm = Date.now();
 
         while (valoresSensorGas.length > 500) {
             valoresSensorGas.shift();
@@ -111,7 +114,8 @@ arduino.pipe(new ReadlineParser({ delimiter: '\r\n' })).on('data', async (data) 
 
 // função para criar e configurar o servidor web
 const servidor = (
-    valoresSensorGas
+    valoresSensorGas,
+    estadoSensorGas
 ) => {
     const app = express();
     const cssDiretorio = path.resolve(__dirname, '..', 'web-data-viz', 'public', 'css');
@@ -144,17 +148,32 @@ const servidor = (
     app.get('/sensores/gas', (_, response) => {
         return response.json(valoresSensorGas);
     });
+
+    app.get('/sensores/gas/estado', (_, response) => {
+        const capturadoEm = estadoSensorGas.capturadoEm;
+        const idadeMs = capturadoEm === null ? null : Date.now() - capturadoEm;
+        const ativo = idadeMs !== null && idadeMs >= 0 && idadeMs <= 10000;
+
+        response.set('Cache-Control', 'no-store');
+        return response.json({
+            ativo,
+            ppm: ativo ? estadoSensorGas.ppm : null,
+            capturadoEm
+        });
+    });
 }
 
 // função principal assíncrona para iniciar a comunicação serial e o servidor web
 (async () => {
     // arrays para armazenar os valores dos sensores
     const valoresSensorGas = [];
+    const estadoSensorGas = { ppm: null, capturadoEm: null };
 
     // inicia a comunicação serial
     try {
         await serial(
-            valoresSensorGas
+            valoresSensorGas,
+            estadoSensorGas
         );
     } catch (erro) {
         console.error('Não foi possível iniciar a comunicação serial: ', erro);
@@ -162,6 +181,7 @@ const servidor = (
 
     // inicia o servidor web
     servidor(
-        valoresSensorGas
+        valoresSensorGas,
+        estadoSensorGas
     );
 })();

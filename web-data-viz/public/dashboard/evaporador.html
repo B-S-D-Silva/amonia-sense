@@ -239,7 +239,8 @@
         DadosEvaporadores.evaporadores.forEach(function (sensor) {
             var opcao = document.createElement('option');
             opcao.value = String(sensor.id);
-            opcao.textContent = sensor.nome + ' · ' + sensor.sensor;
+            opcao.textContent = sensor.nome + ' · ' + sensor.sensor +
+                (sensor.id === 6 ? ' (inativo)' : '');
             seletorSensor.appendChild(opcao);
         });
         seletorSensor.value = String(evaporador.id);
@@ -265,7 +266,8 @@
 
         document.title = evaporador.nome + ' · Monitoramento de amônia';
         nomeEvaporador.textContent = evaporador.nome;
-        localEvaporador.textContent = evaporador.sensor + (evaporador.id === 1 ? '' : ' (simulado)');
+        localEvaporador.textContent = evaporador.sensor + (evaporador.id === 1 ? '' :
+            (evaporador.id === 6 ? ' (inativo)' : ' (simulado)'));
 
         function criarGrafico() {
             var contexto = document.getElementById('sensorGas').getContext('2d');
@@ -499,8 +501,8 @@
             estadoDia.dataset.state = estado.chave;
             acaoDia.textContent = estado.acao;
 
-            picoAtual.textContent = 'Pico de ' +
-                DadosEvaporadores.formatarPpm(resumo.pico) + ' ppm';
+            picoAtual.textContent = estado.chave === 'inactive' ? 'Sem leitura' :
+                'Pico de ' + DadosEvaporadores.formatarPpm(resumo.pico) + ' ppm';
             picoAtual.dataset.state = estadoPico.chave;
 
             subtituloGrafico.textContent = localEvaporador.textContent + ' · ' + DadosEvaporadores.formatarDataBR(hoje);

@@ -225,6 +225,11 @@ body {
     background: #fff0f1;
 }
 
+.estado h2[data-state="inactive"] {
+    color: #5f6b65;
+    background: #e8ecea;
+}
+
 .dashboard-page .card .estado-descricao {
     width: 100%;
     margin: auto 0 0;
@@ -537,6 +542,11 @@ body {
     border-left-color: #df2337;
 }
 
+.evaporador-card.inactive {
+    background: #f3f5f4;
+    border-left-color: #89958f;
+}
+
 .evaporador-topo {
     display: flex;
     align-items: flex-start;
@@ -627,6 +637,11 @@ body {
     background: #fff0f1;
 }
 
+.sensor-badge.inactive {
+    color: #5f6b65;
+    background: #e8ecea;
+}
+
 .detalhe-titulo {
     display: flex;
     flex-direction: column;
@@ -679,6 +694,11 @@ body {
 .estado-inline[data-state="critical"] {
     color: #bf202d;
     background: #fff0f1;
+}
+
+.estado-inline[data-state="inactive"] {
+    color: #5f6b65;
+    background: #e8ecea;
 }
 
 .dashboard-page .cards.detalhe-cards {
