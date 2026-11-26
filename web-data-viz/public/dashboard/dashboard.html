@@ -32,7 +32,6 @@
             <p class="sidebar-label">DASHBOARDS</p>
             <a href="dashboard.html" data-dashboard-link="day" aria-current="page" title="Visão diária"><svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M7 14h3M7 17h6"/></svg><span class="sidebar-text">Visão diária</span></a>
             <a href="dashboard_mensal.html" data-dashboard-link="month" title="Visão mensal"><svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M7 14h1m4 0h1m4 0h1M7 17h1m4 0h1m4 0h1"/></svg><span class="sidebar-text">Visão mensal</span></a>
-            <a href="evaporador.html" data-dashboard-link="live" title="Tempo real"><svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span class="sidebar-text">Tempo real</span></a>
         </nav>
         <div class="sidebar-bottom">
             <a class="sidebar-home" href="../index.html" title="Página inicial"><svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg><span class="sidebar-text">Página inicial</span></a>
@@ -48,6 +47,7 @@
     <main id="conteudo" tabindex="-1">
 
         <div class="titulo">
+            <p class="section-eyebrow">VISÃO DIÁRIA · MONITORAMENTO</p>
             <h1>Monitoramento diário</h1>
             <p id="dataSelecionada"></p>
             <p>Sala de carnes bovinas</p>
@@ -162,8 +162,6 @@
 
     <script>
 
-        var ordemEstados = { critical: 0, attention: 1, stable: 2 };
-
         var dataAtual = DadosEvaporadores.dataHojeISO();
         var parametroData = new URLSearchParams(window.location.search).get('data');
         var dataValida = /^\d{4}-\d{2}-\d{2}$/.test(parametroData || '') &&
@@ -172,9 +170,7 @@
             parametroData <= dataAtual;
         var hoje = dataValida ? parametroData : dataAtual;
         document.getElementById('dataSelecionada').textContent = DadosEvaporadores.formatarDataLonga(hoje);
-        document.getElementById('descricaoDia').textContent = hoje === dataAtual
-            ? 'Leituras demonstrativas de hoje. Clique em um evaporador para ver o gráfico.'
-            : 'Histórico demonstrativo. Clique em um evaporador para ver as leituras deste dia.';
+        document.getElementById('descricaoDia').textContent = 'Leituras do Sensor 1 e dados demonstrativos dos demais evaporadores.';
 
         var cardVazamentos = document.getElementById('cardVazamentos');
         var totalEvaporadores = document.getElementById('totalEvaporadores');
@@ -208,7 +204,7 @@
             nome.textContent = evaporador.nome;
 
             var sensor = document.createElement('p');
-            sensor.textContent = evaporador.sensor;
+            sensor.textContent = evaporador.sensor + (evaporador.id === 1 ? '' : ' (simulado)');
 
             identificacao.append(nome, sensor);
 
@@ -248,7 +244,9 @@
                 return item.resumo.estado.chave !== 'stable';
             });
 
-            var pior = vazando[0];
+            var pior = vazando.reduce(function (maior, item) {
+                return !maior || item.resumo.atual > maior.resumo.atual ? item : maior;
+            }, null);
 
             totalEvaporadores.textContent = analises.length + '/' + analises.length;
             totalVazamentos.textContent = String(vazando.length);
@@ -276,32 +274,26 @@
             }
         }
 
-        function renderizar() {
+        function renderizar(capturas) {
+            if (hoje === DadosEvaporadores.dataHojeISO()) DadosEvaporadores.atualizarSimulacoes();
             var analises = DadosEvaporadores.evaporadores.map(function (evaporador) {
                 return {
                     evaporador: evaporador,
-                    resumo: DadosEvaporadores.obterResumo(evaporador, hoje)
+                    resumo: DadosEvaporadores.obterResumo(evaporador, hoje, evaporador.id === 1 ? capturas : undefined)
                 };
             });
 
-            var listaOrdenada = analises.slice().sort(function (a, b) {
-                var ordemA = ordemEstados[a.resumo.estado.chave];
-                var ordemB = ordemEstados[b.resumo.estado.chave];
-
-                if (ordemA !== ordemB) return ordemA - ordemB;
-                return b.resumo.atual - a.resumo.atual;
-            });
-
-            atualizarResumo(listaOrdenada);
+            atualizarResumo(analises);
 
             listaEvaporadores.replaceChildren();
 
-            listaOrdenada.forEach(function (item) {
+            analises.forEach(function (item) {
                 listaEvaporadores.appendChild(criarCardEvaporador(item));
             });
         }
 
-        renderizar();
+        renderizar({ leituras: Array(24).fill(null) });
+        DadosEvaporadores.acompanharEvaporador1(hoje, renderizar);
 
     </script>
 

@@ -89,7 +89,6 @@
         parsed.getDate() === Number(date.slice(8)) && date <= today) {
         document.querySelector('[data-dashboard-link="day"]').href = 'dashboard.html?data=' + date;
         document.querySelector('[data-dashboard-link="month"]').href = 'dashboard_mensal.html?mes=' + date.slice(0, 7);
-        document.querySelector('[data-dashboard-link="live"]').href = 'evaporador.html?data=' + date;
     }
     updateLayout(false);
 })();

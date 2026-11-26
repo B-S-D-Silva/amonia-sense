@@ -49,41 +49,25 @@
             }
         });
 
-        var paginacao = {};
-        var tempo = {};
+        async function obterDados() {
+            try {
+                const resposta = await fetch('/sensores/gas', { cache: 'no-store' });
+                if (!resposta.ok) {
+                    throw new Error('HTTP ' + resposta.status);
+                }
 
-        function obterDados(grafico, endpoint) {
-            fetch('http://localhost:3300/sensores/' + endpoint)
-                .then(response => response.json())
-                .then(valores => {
-                    if (paginacao[endpoint] == null) {
-                        paginacao[endpoint] = 0;
-                    }
-                    if (tempo[endpoint] == null) {
-                        tempo[endpoint] = 0;
-                    }
-
-                    var ultimaPaginacao = paginacao[endpoint];
-                    paginacao[endpoint] = valores.length;
-                    valores = valores.slice(ultimaPaginacao);
-
-                    valores.forEach((valor) => {
-                        if (grafico.data.labels.length == 10 && grafico.data.datasets[0].data.length == 10) {
-                            grafico.data.labels.shift();
-                            grafico.data.datasets[0].data.shift();
-                        }
-
-                        grafico.data.labels.push(tempo[endpoint]++);
-                        grafico.data.datasets[0].data.push(parseFloat(valor));
-                        grafico.update();
-                    });
-                })
-                .catch(error => console.error('Erro ao obter dados:', error));
+                const valores = (await resposta.json()).slice(-10);
+                sensorGas.data.labels = valores.map((_, indice) => indice + 1 - valores.length);
+                sensorGas.data.datasets[0].data = valores;
+                sensorGas.update('none');
+            } catch (erro) {
+                console.error('Erro ao obter dados:', erro);
+            } finally {
+                setTimeout(obterDados, 1000);
+            }
         }
 
-        setInterval(() => {
-            obterDados(sensorGas, 'gas');
-        }, 1000);
+        obterDados();
 
     </script>
 </body>

@@ -21,34 +21,31 @@
             id: 2,
             nome: 'Evaporador 2',
             sensor: 'Sensor 2',
-            leiturasHoje: [
-                0.2, 0.3, 0.5, 0.8, 1.2, 1.8, 2.5, 3.2, 4.5, 6, 8, 10,
-                12, 14, 16, 18, 20, 21, 22, 23, 23.5, 24, 24, 24.5
-            ]
+            leiturasHoje: Array(24).fill(null)
         },
         {
             id: 3,
             nome: 'Evaporador 3',
             sensor: 'Sensor 3',
-            leiturasHoje: Array(24).fill(0)
+            leiturasHoje: Array(24).fill(null)
         },
         {
             id: 4,
             nome: 'Evaporador 4',
             sensor: 'Sensor 4',
-            leiturasHoje: Array(24).fill(0)
+            leiturasHoje: Array(24).fill(null)
         },
         {
             id: 5,
             nome: 'Evaporador 5',
             sensor: 'Sensor 5',
-            leiturasHoje: Array(24).fill(0)
+            leiturasHoje: Array(24).fill(null)
         },
         {
             id: 6,
             nome: 'Evaporador 6',
             sensor: 'Sensor 6',
-            leiturasHoje: Array(24).fill(0)
+            leiturasHoje: Array(24).fill(null)
         }
     ];
 
@@ -93,7 +90,7 @@
     }
 
     function formatarPpm(valor) {
-        return valor.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+        return Number.isFinite(valor) ? valor.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '—';
     }
 
     function mesAtual() {
@@ -128,14 +125,39 @@
         };
     }
 
-    function obterLeituras(evaporador, dataISO) {
-        if (dataISO === dataHojeISO()) {
-            return evaporador.leiturasHoje.slice();
-        }
+    function gerarPpmSimulado(evaporador) {
+        var restantes = evaporador.amostrasEmAlerta || 0;
+        if (restantes === 0 && Math.random() < 0.02) restantes = 5;
 
-        return evaporador.leiturasHoje.map(function () {
-            return 0;
+        evaporador.amostrasEmAlerta = Math.max(0, restantes - 1);
+        var centesimos = restantes > 0 ? 100 + Math.floor(Math.random() * 700) : Math.floor(Math.random() * 100);
+        return centesimos / 100;
+    }
+
+    function atualizarSimulacoes() {
+        var hora = new Date().getHours();
+        evaporadores.slice(1).forEach(function (evaporador) {
+            evaporador.leiturasHoje[hora] = gerarPpmSimulado(evaporador);
         });
+    }
+
+    function acompanharSimulacao(evaporador, renderizar) {
+        var recentes = [];
+        function atualizar() {
+            var agora = new Date();
+            var ppm = gerarPpmSimulado(evaporador);
+            evaporador.leiturasHoje[agora.getHours()] = ppm;
+            recentes.push({ horario: agora.toLocaleTimeString("pt-BR"), ppm: ppm });
+            if (recentes.length > 60) recentes.shift();
+            renderizar({ leituras: evaporador.leiturasHoje.slice(), recentes: recentes });
+            setTimeout(atualizar, 1000);
+        }
+        atualizar();
+    }
+
+    function obterLeituras(evaporador, dataISO) {
+        if (dataISO === dataHojeISO()) return evaporador.leiturasHoje.slice();
+        return Array(24).fill(evaporador.id === 1 ? 0 : null);
     }
 
     function obterEstado(valor) {
@@ -150,14 +172,43 @@
         return { rotulo: 'Alerta crítico', acao: 'Evacuar área', chave: 'critical' };
     }
 
-    function obterResumo(evaporador, dataISO) {
-        var leituras = obterLeituras(evaporador, dataISO);
-        var atual = leituras[leituras.length - 1];
-        var pico = Math.max.apply(null, leituras);
-        var estado = obterEstado(atual);
+    async function acompanharEvaporador1(data, renderizar, tempoReal = false) {
+        try {
+            var resposta = await fetch('/medidas/evaporador-1/' + encodeURIComponent(data) + (tempoReal ? '?tempoReal=1' : ''));
+            if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
+
+            var dados = await resposta.json();
+            var horas = tempoReal ? dados.horas : dados;
+            var leituras = Array(24).fill(null);
+            var picos = Array(24).fill(null);
+            horas.forEach(function (hora) {
+                leituras[hora.hora] = Number(hora.ultima);
+                picos[hora.hora] = Number(hora.pico);
+            });
+            renderizar({ leituras: leituras, picos: picos, recentes: tempoReal ? dados.recentes : [] });
+        } catch (erro) {
+            console.error('Erro ao atualizar o Evaporador 1:', erro);
+            renderizar({ leituras: Array(24).fill(null), erro: true });
+        } finally {
+            if (data === dataHojeISO()) {
+                setTimeout(function () { acompanharEvaporador1(data, renderizar, tempoReal); }, 1000);
+            }
+        }
+    }
+
+    function obterResumo(evaporador, dataISO, capturas) {
+        var leituras = capturas ? capturas.leituras : obterLeituras(evaporador, dataISO);
+        var validas = leituras.filter(Number.isFinite);
+        var atual = validas.length ? validas[validas.length - 1] : null;
+        var picos = capturas && capturas.picos ? capturas.picos : leituras;
+        var pico = validas.length ? Math.max.apply(null, picos.filter(Number.isFinite)) : null;
+        var estado = atual === null ?
+            { rotulo: capturas && capturas.erro ? 'Leitura indisponível' : 'Sem leitura', acao: 'Aguardando dados do sensor', chave: 'stable' } :
+            obterEstado(atual);
         var alertas = [];
 
-        leituras.forEach(function (valor, indice) {
+        picos.forEach(function (valor, indice) {
+            if (!Number.isFinite(valor)) return;
             var estadoLeitura = obterEstado(valor);
 
             if (estadoLeitura.chave !== 'stable') {
@@ -212,6 +263,9 @@
         obterEvaporador: obterEvaporador,
         obterLeituras: obterLeituras,
         obterResumo: obterResumo,
+        acompanharEvaporador1: acompanharEvaporador1,
+        atualizarSimulacoes: atualizarSimulacoes,
+        acompanharSimulacao: acompanharSimulacao,
         obterEstado: obterEstado,
         obterEstadoDoDia: obterEstadoDoDia,
         mesAtual: mesAtual,

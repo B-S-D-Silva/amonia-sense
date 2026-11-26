@@ -6,6 +6,7 @@ const float RAZAO_AR_LIMPO = 3.6;    // Rs/R0 em ar limpo para esta curva
 const float CURVA_A = 102.2;         // curva NH3 (aproximação)
 const float CURVA_B = -2.473;
 
+const float PPM_BASE = 5.0;
 const float PPM_MAXIMO = 50.0;
 
 float R0 = 10.0;  // calculado na calibração
@@ -37,11 +38,7 @@ void loop() {
     float rs = calcularRs(valorSensor);
     ppm = CURVA_A * pow(rs / R0, CURVA_B);
   }
-  ppm = constrain(ppm, 0, PPM_MAXIMO);
-
-  if (ppm <= 5.0) {
-    ppm = 0.0;
-  }
+  ppm = constrain(ppm - PPM_BASE, 0.0, PPM_MAXIMO);
 
   Serial.print("ppm: ");
   Serial.println(ppm);

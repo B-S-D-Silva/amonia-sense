@@ -234,6 +234,7 @@
             !Number.isNaN(new Date(dataPedida + 'T12:00:00').getTime()) &&
             DadosEvaporadores.formatarISO(new Date(dataPedida + 'T12:00:00')) === dataPedida && dataPedida <= dataAtual;
         var hoje = dataValida ? dataPedida : dataAtual;
+        var tempoReal = hoje === dataAtual;
         var seletorSensor = document.getElementById('sensorSelecionado');
         DadosEvaporadores.evaporadores.forEach(function (sensor) {
             var opcao = document.createElement('option');
@@ -264,7 +265,7 @@
 
         document.title = evaporador.nome + ' · Monitoramento de amônia';
         nomeEvaporador.textContent = evaporador.nome;
-        localEvaporador.textContent = evaporador.sensor;
+        localEvaporador.textContent = evaporador.sensor + (evaporador.id === 1 ? '' : ' (simulado)');
 
         function criarGrafico() {
             var contexto = document.getElementById('sensorGas').getContext('2d');
@@ -428,14 +429,22 @@
             });
         }
 
-        function renderizarGrafico(resumo) {
+        function renderizarGrafico(resumo, capturas) {
             if (!grafico) {
                 grafico = criarGrafico();
             }
 
-            grafico.data.datasets[0].data = resumo.leituras;
-            grafico.options.scales.y.max = Math.max(25, Math.ceil(resumo.pico / 5) * 5);
-            grafico.update();
+            var recentes = capturas?.recentes ?? [];
+            if (tempoReal) {
+                grafico.data.labels = recentes.map(function (leitura) { return leitura.horario; });
+                grafico.data.datasets[0].data = recentes.map(function (leitura) { return Number(leitura.ppm); });
+            } else {
+                grafico.data.labels = DadosEvaporadores.horarios;
+                grafico.data.datasets[0].data = resumo.leituras;
+            }
+            var maximo = Math.max(0, ...grafico.data.datasets[0].data);
+            grafico.options.scales.y.max = Math.max(25, Math.ceil(maximo / 5) * 5);
+            grafico.update('none');
         }
 
         function renderizarEventos(resumo) {
@@ -447,7 +456,7 @@
             if (resumo.alertas.length === 0) {
                 var vazio = document.createElement('p');
                 vazio.className = 'eventos-vazio';
-                vazio.textContent = 'Nenhum alerta neste dia.';
+                vazio.textContent = resumo.atual === null ? resumo.estado.rotulo : 'Nenhum alerta neste dia.';
                 listaEventos.appendChild(vazio);
                 return;
             }
@@ -474,8 +483,8 @@
             });
         }
 
-        function renderizar() {
-            var resumo = DadosEvaporadores.obterResumo(evaporador, hoje);
+        function renderizar(capturas) {
+            var resumo = DadosEvaporadores.obterResumo(evaporador, hoje, capturas);
             var estado = resumo.estado;
             var estadoPico = DadosEvaporadores.obterEstado(resumo.pico);
 
@@ -494,15 +503,22 @@
                 DadosEvaporadores.formatarPpm(resumo.pico) + ' ppm';
             picoAtual.dataset.state = estadoPico.chave;
 
-            subtituloGrafico.textContent = evaporador.sensor + ' · ' + DadosEvaporadores.formatarDataBR(hoje);
+            subtituloGrafico.textContent = localEvaporador.textContent + ' · ' + DadosEvaporadores.formatarDataBR(hoje);
             subtituloRelatorio.textContent = evaporador.nome + ' · ' +
                 DadosEvaporadores.formatarDataBR(hoje);
 
-            renderizarGrafico(resumo);
+            renderizarGrafico(resumo, capturas);
             renderizarEventos(resumo);
         }
 
-        renderizar();
+        if (evaporador.id === 1) {
+            renderizar({ leituras: Array(24).fill(null) });
+            DadosEvaporadores.acompanharEvaporador1(hoje, renderizar, tempoReal);
+        } else if (tempoReal) {
+            DadosEvaporadores.acompanharSimulacao(evaporador, renderizar);
+        } else {
+            renderizar();
+        }
 
     </script>
 
