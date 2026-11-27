@@ -125,8 +125,6 @@
     }
 
     function gerarPpmSimulado(evaporador) {
-        if (evaporador.id === 6) return null;
-
         var restantes = evaporador.amostrasEmAlerta || 0;
         if (restantes === 0 && Math.random() < 0.02) restantes = 5;
 
@@ -137,17 +135,12 @@
 
     function atualizarSimulacoes() {
         var hora = new Date().getHours();
-        evaporadores.slice(1, 5).forEach(function (evaporador) {
+        evaporadores.slice(1).forEach(function (evaporador) {
             evaporador.leiturasHoje[hora] = gerarPpmSimulado(evaporador);
         });
     }
 
     function acompanharSimulacao(evaporador, renderizar) {
-        if (evaporador.id === 6) {
-            renderizar({ leituras: Array(24).fill(null), recentes: [] });
-            return;
-        }
-
         var recentes = [];
         function atualizar() {
             var agora = new Date();
@@ -252,8 +245,7 @@
             : (validas.length ? validas[validas.length - 1] : null);
         var picos = capturas && capturas.picos ? capturas.picos : leituras;
         var pico = validas.length ? Math.max.apply(null, picos.filter(Number.isFinite)) : null;
-        var captacaoInativa = evaporador.id === 6 ||
-            (evaporador.id === 1 && capturas && capturas.ativo === false) || atual === null;
+        var captacaoInativa = (evaporador.id === 1 && capturas && capturas.ativo === false) || atual === null;
         var estado = captacaoInativa ? obterEstado(null) : obterEstado(atual);
         var alertas = [];
 

@@ -37,7 +37,7 @@
             <a class="sidebar-home" href="../index.html" title="Página inicial"><svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg><span class="sidebar-text">Página inicial</span></a>
             <div class="sidebar-account">
                 <span class="user-avatar" aria-hidden="true">AS</span>
-                <div class="sidebar-text account-info"><strong class="sidebar-user-name">Visitante</strong><small class="sidebar-user-status">Modo demonstrativo</small></div>
+                <div class="sidebar-text account-info"><strong class="sidebar-user-name">Visitante</strong></div>
                 <button class="sidebar-logout" type="button" aria-label="Sair da conta" title="Sair da conta" hidden><svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v16h5M13 8l4 4-4 4M8 12h13"/></svg><span class="sidebar-text">Sair</span></button>
                 <a class="sidebar-login" href="../pagina-login.html" title="Entrar na conta" aria-label="Entrar na conta"><svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v16h5M13 8l4 4-4 4M8 12h13"/></svg><span class="sidebar-text">Entrar</span></a>
             </div>
@@ -53,8 +53,6 @@
             <p>Sala de carnes bovinas</p>
             <span id="descricaoDia">Clique em um evaporador para ver as leituras do dia.</span>
         </div>
-
-        <p class="data-notice">O Sensor 1 usa dados reais da API; os Sensores 2 a 5 são demonstrativos e o Sensor 6 permanece inativo.</p>
 
         <section class="cards" aria-label="Resumo do dia">
 
@@ -170,7 +168,7 @@
             parametroData <= dataAtual;
         var hoje = dataValida ? parametroData : dataAtual;
         document.getElementById('dataSelecionada').textContent = DadosEvaporadores.formatarDataLonga(hoje);
-        document.getElementById('descricaoDia').textContent = 'Leituras do Sensor 1 e dados demonstrativos dos demais evaporadores.';
+        document.getElementById('descricaoDia').textContent = 'Clique em um evaporador para ver as leituras do dia.';
 
         var cardVazamentos = document.getElementById('cardVazamentos');
         var totalEvaporadores = document.getElementById('totalEvaporadores');
@@ -204,8 +202,7 @@
             nome.textContent = evaporador.nome;
 
             var sensor = document.createElement('p');
-            sensor.textContent = evaporador.sensor + (evaporador.id === 1 ? '' :
-                (evaporador.id === 6 ? ' (inativo)' : ' (simulado)'));
+            sensor.textContent = evaporador.sensor;
 
             identificacao.append(nome, sensor);
 

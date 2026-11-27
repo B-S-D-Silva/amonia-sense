@@ -40,7 +40,7 @@
             <a class="sidebar-home" href="../index.html" title="Página inicial"><svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg><span class="sidebar-text">Página inicial</span></a>
             <div class="sidebar-account">
                 <span class="user-avatar" aria-hidden="true">AS</span>
-                <div class="sidebar-text account-info"><strong class="sidebar-user-name">Visitante</strong><small class="sidebar-user-status">Modo demonstrativo</small></div>
+                <div class="sidebar-text account-info"><strong class="sidebar-user-name">Visitante</strong></div>
                 <button class="sidebar-logout" type="button" aria-label="Sair da conta" title="Sair da conta" hidden><svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v16h5M13 8l4 4-4 4M8 12h13"/></svg><span class="sidebar-text">Sair</span></button>
                 <a class="sidebar-login" href="../pagina-login.html" title="Entrar na conta" aria-label="Entrar na conta"><svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v16h5M13 8l4 4-4 4M8 12h13"/></svg><span class="sidebar-text">Entrar</span></a>
             </div>
@@ -239,8 +239,7 @@
         DadosEvaporadores.evaporadores.forEach(function (sensor) {
             var opcao = document.createElement('option');
             opcao.value = String(sensor.id);
-            opcao.textContent = sensor.nome + ' · ' + sensor.sensor +
-                (sensor.id === 6 ? ' (inativo)' : '');
+            opcao.textContent = sensor.nome + ' · ' + sensor.sensor;
             seletorSensor.appendChild(opcao);
         });
         seletorSensor.value = String(evaporador.id);
@@ -266,8 +265,7 @@
 
         document.title = evaporador.nome + ' · Monitoramento de amônia';
         nomeEvaporador.textContent = evaporador.nome;
-        localEvaporador.textContent = evaporador.sensor + (evaporador.id === 1 ? '' :
-            (evaporador.id === 6 ? ' (inativo)' : ' (simulado)'));
+        localEvaporador.textContent = evaporador.sensor;
 
         function criarGrafico() {
             var contexto = document.getElementById('sensorGas').getContext('2d');
