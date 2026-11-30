@@ -68,17 +68,25 @@
         name = sessionStorage.getItem('NOME_USUARIO') || '';
         signedIn = Boolean(sessionStorage.getItem('ID_USUARIO') && sessionStorage.getItem('EMAIL_USUARIO'));
     } catch (_) { /* A visita demonstrativa não depende de armazenamento. */ }
+    // Elementos opcionais da sidebar: a ausência de um deles não deve interromper o restante do script.
+    var userName = document.querySelector('.sidebar-user-name');
+    var userStatus = document.querySelector('.sidebar-user-status');
+    var userAvatar = document.querySelector('.user-avatar');
+    var loginLink = document.querySelector('.sidebar-login');
+    var logoutButton = document.querySelector('.sidebar-logout');
     if (signedIn) {
-        document.querySelector('.sidebar-user-name').textContent = name || 'Minha conta';
-        document.querySelector('.sidebar-user-status').textContent = 'Conta conectada';
-        document.querySelector('.user-avatar').textContent = (name.trim() || 'AS').split(/\s+/).slice(0, 2).map(function (part) { return part[0]; }).join('').toUpperCase();
-        document.querySelector('.sidebar-login').hidden = true;
-        document.querySelector('.sidebar-logout').hidden = false;
+        if (userName) userName.textContent = name || 'Minha conta';
+        if (userStatus) userStatus.textContent = 'Conta conectada';
+        if (userAvatar) userAvatar.textContent = (name.trim() || 'AS').split(/\s+/).slice(0, 2).map(function (part) { return part[0]; }).join('').toUpperCase();
+        if (loginLink) loginLink.hidden = true;
+        if (logoutButton) logoutButton.hidden = false;
     }
-    document.querySelector('.sidebar-logout').addEventListener('click', function () {
-        ['EMAIL_USUARIO', 'NOME_USUARIO', 'ID_USUARIO', 'AQUARIOS', 'CAMARAS'].forEach(function (key) { sessionStorage.removeItem(key); });
-        window.location.assign('../pagina-login.html');
-    });
+    if (logoutButton) {
+        logoutButton.addEventListener('click', function () {
+            ['EMAIL_USUARIO', 'NOME_USUARIO', 'ID_USUARIO', 'AQUARIOS', 'CAMARAS'].forEach(function (key) { sessionStorage.removeItem(key); });
+            window.location.assign('../pagina-login.html');
+        });
+    }
     var params = new URLSearchParams(window.location.search);
     var date = params.get('data');
     var parsed = new Date(date + 'T12:00:00');
