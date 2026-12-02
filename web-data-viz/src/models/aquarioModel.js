@@ -3,10 +3,10 @@ var database = require("../database/config");
 function buscarAquariosPorEmpresa(empresaId) {
   var instrucaoSql = `
     SELECT s.idSensor AS id,
-           CONCAT('Sensor ', s.idSensor, ' - ', l.cidade) AS descricao
+           CONCAT('Sensor ', s.idSensor, ' - ', e.cidade) AS descricao
     FROM Sensor s
-    INNER JOIN Locall l ON l.idLocal = s.fkLocal
-    WHERE l.fkEmpresa = ?;
+    INNER JOIN Endereco e ON e.idEndereco = s.fkEndereco
+    WHERE e.fkEmpresa = ?;
   `;
 
   return database.executar(instrucaoSql, [empresaId]);
