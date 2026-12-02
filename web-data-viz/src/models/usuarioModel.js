@@ -11,7 +11,7 @@ function autenticar(email, senha) {
     return database.executar(instrucaoSql, [email, senha]);
 }
 
-async function cadastrar(nome, documento, telefone, email, dtNasc, senha, fkEmpresa) {
+async function cadastrar(nome, docFumento, telefone, email, dtNasc, senha, fkEmpresa) {
     var resultadoUsuario = await database.executar(`
         INSERT INTO Usuario (nome, documento, telefone, dtNasc, fkEmpresa)
         VALUES (?, ?, ?, ?, ?);

@@ -1,8 +1,7 @@
--- Script pode ser executado mais de uma vez sem apagar dados:
--- tabelas só são criadas se não existirem e os dados iniciais usam IDs fixos.
+DROP database amonia_sense;
 CREATE DATABASE IF NOT EXISTS amonia_sense;
-
 USE amonia_sense;
+
 CREATE TABLE IF NOT EXISTS Empresa (
     idEmpresa INT PRIMARY KEY AUTO_INCREMENT,
     nomeFantasia VARCHAR(45) NOT NULL,
@@ -31,7 +30,7 @@ CREATE TABLE IF NOT EXISTS Endereco (
     idEndereco INT PRIMARY KEY AUTO_INCREMENT,
     UF char(2) NOT NULL,
     cidade VARCHAR(50) NOT NULL,
-    rua VARCHAR(100) NOT NULL,
+    logradouro VARCHAR(100) NOT NULL,
     cep VARCHAR(8),
     fkEmpresa INT,
     CONSTRAINT fkEmpresaLocal FOREIGN KEY (fkEmpresa) REFERENCES Empresa (idEmpresa)
@@ -54,6 +53,31 @@ CREATE TABLE IF NOT EXISTS Dado_captado (
     concentracaoAmonia DECIMAL(10,2),
     dataHora TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fkDadoSensor FOREIGN KEY (fkSensor) REFERENCES Sensor(idSensor)
+);
+
+CREATE TABLE Alerta (
+    idAlerta INT PRIMARY KEY AUTO_INCREMENT,
+    classificacao VARCHAR(30) NOT NULL,
+    descricao VARCHAR(255),
+    dataHora DATETIME DEFAULT CURRENT_TIMESTAMP,
+    fkDado INT,
+    fkSensor INT,
+    CONSTRAINT fkDadoAlerta
+	FOREIGN KEY (fkDado, fkSensor)
+	REFERENCES Dado_captado(idDado, fkSensor)
+);
+
+CREATE TABLE UsuarioAlerta (
+    fkUsuario INT,
+    fkAlerta INT,
+    dataEnvio DATETIME DEFAULT CURRENT_TIMESTAMP,
+    dataVisualizacao DATETIME,
+    statusLeitura VARCHAR(20) DEFAULT 'Não visualizado',
+    PRIMARY KEY (fkUsuario, fkAlerta),
+    CONSTRAINT fkUsuarioAlerta
+	FOREIGN KEY (fkUsuario) REFERENCES Usuario(idUsuario),
+    CONSTRAINT fkAlertaUsuario
+	FOREIGN KEY (fkAlerta) REFERENCES Alerta(idAlerta)
 );
 
 -- INSERT IGNORE: se o registro já existir (mesmo ID ou valor único), ele é mantido.
@@ -83,8 +107,7 @@ INSERT INTO Sensor VALUES
 (3, 'MQ-2', 'Sensor de Gás', '3', 1),
 (4, 'MQ-2', 'Sensor de Gás', '4', 1),
 (5, 'MQ-2', 'Sensor de Gás', '5', 1),
-(6, 'MQ-2', 'Sensor de Gás', '6', 1)
-ON DUPLICATE KEY UPDATE evaporador = VALUES(evaporador);
+(6, 'MQ-2', 'Sensor de Gás', '6', 1);
 
 -- truncate Sensor;
 select * from Sensor;
