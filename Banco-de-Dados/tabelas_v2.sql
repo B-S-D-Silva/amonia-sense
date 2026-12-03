@@ -1,4 +1,6 @@
--- DROP database amonia_sense;
+-- ATENÇÃO: este script apaga o banco amonia_sense e todos os dados dele antes de recriá-lo.
+-- Ele pode ser executado quantas vezes for preciso.
+DROP DATABASE IF EXISTS amonia_sense;
 CREATE DATABASE IF NOT EXISTS amonia_sense;
 USE amonia_sense;
 
@@ -8,32 +10,37 @@ CREATE TABLE IF NOT EXISTS Empresa (
     cnpj VARCHAR(15) UNIQUE NOT NULL
 );
 
+-- Cada endereço é uma unidade da empresa. O código de acesso é pedido no cadastro
+-- para vincular o usuário a esta unidade.
+CREATE TABLE IF NOT EXISTS Endereco (
+    idEndereco INT PRIMARY KEY AUTO_INCREMENT,
+    nome VARCHAR(45) NOT NULL,
+    codigoAcesso VARCHAR(10) NOT NULL UNIQUE,
+    UF CHAR(2) NOT NULL,
+    cidade VARCHAR(50) NOT NULL,
+    logradouro VARCHAR(100) NOT NULL,
+    cep VARCHAR(8),
+    fkEmpresa INT NOT NULL,
+    CONSTRAINT fkEmpresaLocal FOREIGN KEY (fkEmpresa) REFERENCES Empresa (idEmpresa)
+);
+
+-- O usuário pertence a uma unidade; a empresa é obtida pelo endereço.
 CREATE TABLE IF NOT EXISTS Usuario (
-	idUsuario INT PRIMARY KEY AUTO_INCREMENT,
+    idUsuario INT PRIMARY KEY AUTO_INCREMENT,
     nome VARCHAR(100) NOT NULL,
     documento VARCHAR(40) UNIQUE NOT NULL,
-	telefone VARCHAR(20) NOT NULL,
+    telefone VARCHAR(20) NOT NULL,
     dtNasc DATE NOT NULL,
-    fkEmpresa INT,
-    CONSTRAINT fkEmpresaUsuario FOREIGN KEY (fkEmpresa) REFERENCES Empresa(idEmpresa)
+    fkEndereco INT NOT NULL,
+    CONSTRAINT fkEnderecoUsuario FOREIGN KEY (fkEndereco) REFERENCES Endereco(idEndereco)
 );
 
 CREATE TABLE IF NOT EXISTS Login (
-	idLogin INT PRIMARY KEY AUTO_INCREMENT,
+    idLogin INT PRIMARY KEY AUTO_INCREMENT,
     email VARCHAR(100) NOT NULL UNIQUE,
     senha VARCHAR(60) NOT NULL,
     fkUsuario INT,
     CONSTRAINT fkUsuarioLogin FOREIGN KEY (fkUsuario) REFERENCES Usuario(idUsuario)
-);
-
-CREATE TABLE IF NOT EXISTS Endereco (
-    idEndereco INT PRIMARY KEY AUTO_INCREMENT,
-    UF char(2) NOT NULL,
-    cidade VARCHAR(50) NOT NULL,
-    logradouro VARCHAR(100) NOT NULL,
-    cep VARCHAR(8),
-    fkEmpresa INT,
-    CONSTRAINT fkEmpresaLocal FOREIGN KEY (fkEmpresa) REFERENCES Empresa (idEmpresa)
 );
 
 CREATE TABLE IF NOT EXISTS Sensor (
@@ -45,17 +52,18 @@ CREATE TABLE IF NOT EXISTS Sensor (
     CONSTRAINT fkEnderecoSensor FOREIGN KEY (fkEndereco) REFERENCES Endereco(idEndereco)
 );
 
--- ALTER TABLE Sensor modify column evaporador INT;
+-- O índice (fkSensor, dataHora) acelera as consultas por sensor e por dia.
 CREATE TABLE IF NOT EXISTS Dado_captado (
-	idDado INT AUTO_INCREMENT,
+    idDado INT AUTO_INCREMENT,
     fkSensor INT,
-	CONSTRAINT pkComposta PRIMARY KEY (idDado, fkSensor),
+    CONSTRAINT pkComposta PRIMARY KEY (idDado, fkSensor),
     concentracaoAmonia DECIMAL(10,2),
     dataHora TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idxSensorDataHora (fkSensor, dataHora),
     CONSTRAINT fkDadoSensor FOREIGN KEY (fkSensor) REFERENCES Sensor(idSensor)
 );
 
-CREATE TABLE Alerta (
+CREATE TABLE IF NOT EXISTS Alerta (
     idAlerta INT PRIMARY KEY AUTO_INCREMENT,
     classificacao VARCHAR(30) NOT NULL,
     CONSTRAINT chkAlerta CHECK(classificacao IN ('Alerta', 'Alerta Crítico')),
@@ -63,70 +71,85 @@ CREATE TABLE Alerta (
     fkDado INT,
     fkSensor INT,
     CONSTRAINT fkDadoAlerta
-	FOREIGN KEY (fkDado, fkSensor)
-	REFERENCES Dado_captado(idDado, fkSensor)
+    FOREIGN KEY (fkDado, fkSensor)
+    REFERENCES Dado_captado(idDado, fkSensor)
 );
 
-CREATE TABLE UsuarioAlerta (
+-- Alertas pendentes de cada usuário: "Marcar como visto" no dashboard apaga a linha daqui.
+CREATE TABLE IF NOT EXISTS UsuarioAlerta (
     fkUsuario INT,
     fkAlerta INT,
     dataEnvio DATETIME DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (fkUsuario, fkAlerta),
     CONSTRAINT fkUsuarioAlerta
-	FOREIGN KEY (fkUsuario) REFERENCES Usuario(idUsuario),
+    FOREIGN KEY (fkUsuario) REFERENCES Usuario(idUsuario),
     CONSTRAINT fkAlertaUsuario
-	FOREIGN KEY (fkAlerta) REFERENCES Alerta(idAlerta)
+    FOREIGN KEY (fkAlerta) REFERENCES Alerta(idAlerta)
 );
 
-INSERT INTO Empresa VALUES
-(1, 'Frigorífico São Paulo', '12345678000101');
+-- INSERT IGNORE: se o registro já existir (mesmo ID ou valor único), ele é mantido.
+INSERT IGNORE INTO Empresa VALUES
+(1, 'Frigorífico São Paulo', '12345678000101'),
+(2, 'Frigorífico Curitiba', '98765432000199');
 
-INSERT INTO Usuario VALUES
+-- (idEndereco, nome, codigoAcesso, UF, cidade, logradouro, cep, fkEmpresa)
+INSERT IGNORE INTO Endereco VALUES
+(1, 'Unidade Zona Leste', 'ZL2026', 'SP', 'São Paulo', 'Av. Jacu-Pêssego, 1000', '03000000', 1),
+(2, 'Unidade Industrial', 'CT2026', 'PR', 'Curitiba', 'Av. das Indústrias, 800', '80000000', 2),
+(3, 'Unidade Paulista', 'PA2026', 'SP', 'São Paulo', 'Av. Paulista, 1500', '01310000', 1),
+(4, 'Unidade Centro', 'CC2026', 'PR', 'Curitiba', 'Rua XV de Novembro, 300', '80020000', 2);
+
+-- (idUsuario, nome, documento, telefone, dtNasc, fkEndereco)
+INSERT IGNORE INTO Usuario VALUES
 (1, 'Carlos Silva', '12345678850', '11999770001', '1990-05-15', 1),
-(2, 'João Pedro', '12345678400', '11449770033', '1995-10-10', 1),
+(2, 'João Pedro', '12345678400', '11449770033', '1995-10-10', 3),
 (3, 'Savio Silva', '12345678800', '11449770009', '2000-03-22', 1);
 
-INSERT INTO Login VALUES
+INSERT IGNORE INTO Login VALUES
 (1, 'carlos@email.com', 'Carlos/123456', 1),
-(2, 'joao@email.com', 'João/123456', 1),
-(3, 'savio@email.com', 'Savio/123456', 1);
+(2, 'joao@email.com', 'João/123456', 2),
+(3, 'savio@email.com', 'Savio/123456', 3);
 
-INSERT INTO Endereco VALUES
-(1, 'SP', 'São Paulo', 'Jacu-Pessegp, 1000', '03000000', 1);
-
-INSERT INTO Sensor VALUES
+-- Um sensor por evaporador. O sensor 1 recebe as leituras do Arduino;
+-- os demais recebem leituras do simulador (apiDataquino/src/simulador.js).
+INSERT IGNORE INTO Sensor VALUES
 (1, 'MQ-2', 'Sensor de Gás', '1', 1),
 (2, 'MQ-2', 'Sensor de Gás', '2', 1),
 (3, 'MQ-2', 'Sensor de Gás', '3', 1),
 (4, 'MQ-2', 'Sensor de Gás', '4', 1),
 (5, 'MQ-2', 'Sensor de Gás', '5', 1),
-(6, 'MQ-2', 'Sensor de Gás', '6', 1);
+(6, 'MQ-2', 'Sensor de Gás', '6', 1),
+(7, 'MQ-2', 'Sensor de Gás', '1', 2),
+(8, 'MQ-2', 'Sensor de Gás', '2', 2),
+(9, 'MQ-2', 'Sensor de Gás', '3', 2),
+(10, 'MQ-2', 'Sensor de Gás', '1', 3),
+(11, 'MQ-2', 'Sensor de Gás', '2', 3),
+(12, 'MQ-2', 'Sensor de Gás', '3', 3),
+(13, 'MQ-2', 'Sensor de Gás', '1', 4),
+(14, 'MQ-2', 'Sensor de Gás', '2', 4),
+(15, 'MQ-2', 'Sensor de Gás', '3', 4);
 
--- truncate Sensor;
-select * from Sensor;
+-- Limites de PPM: até 1 = Estável; acima de 1 até 20 = Alerta; acima de 20 = Alerta Crítico.
 
--- SELECT com todas as empresas e sensores
-SELECT Empresa.idEmpresa AS 'ID Empresa', Sensor.idSensor AS 'ID Sensor', Empresa.nomeFantasia AS 'Empresa', Endereco.UF, Sensor.evaporador AS 'Evaporador', Dado_captado.concentracaoAmonia AS 'PPM Vazado',
+-- SELECT com todas as empresas, unidades e sensores
+SELECT Empresa.idEmpresa AS 'ID Empresa', Endereco.nome AS 'Unidade', Sensor.idSensor AS 'ID Sensor', Empresa.nomeFantasia AS 'Empresa', Endereco.UF, Sensor.evaporador AS 'Evaporador', Dado_captado.concentracaoAmonia AS 'PPM Vazado',
 CASE
-	WHEN concentracaoAmonia = 0 THEN 'Normal'
-    WHEN concentracaoAmonia > 0 AND concentracaoAmonia < 10 THEN 'Alerta'
-    WHEN concentracaoAmonia IS NULL THEN 'Sensor Inativo'
+    WHEN concentracaoAmonia IS NULL THEN 'Sensor inativo'
+    WHEN concentracaoAmonia <= 1 THEN 'Estável'
+    WHEN concentracaoAmonia <= 20 THEN 'Alerta'
     ELSE 'Alerta Crítico' END AS 'Estado'
 FROM Empresa JOIN Endereco ON Endereco.fkEmpresa = Empresa.idEmpresa
 JOIN Sensor ON Sensor.fkEndereco = Endereco.idEndereco
 JOIN Dado_captado ON Dado_captado.fkSensor = Sensor.idSensor;
 
--- Informações de vazamento apenas da empresa 2
-SELECT Empresa.nomeFantasia AS 'Empresa', Sensor.idSensor AS 'ID Sensor', Sensor.evaporador AS 'Evaporador', Dado_captado.concentracaoAmonia AS 'PPM Vazado',
+-- Informações de vazamento apenas da unidade 2
+SELECT Empresa.nomeFantasia AS 'Empresa', Endereco.nome AS 'Unidade', Sensor.idSensor AS 'ID Sensor', Sensor.evaporador AS 'Evaporador', Dado_captado.concentracaoAmonia AS 'PPM Vazado',
 CASE
-	WHEN concentracaoAmonia = 0 THEN 'Normal'
-    WHEN concentracaoAmonia > 0 AND concentracaoAmonia < 10 THEN 'Alerta'
-    WHEN concentracaoAmonia IS NULL THEN 'Sensor Inativo'
+    WHEN concentracaoAmonia IS NULL THEN 'Sensor inativo'
+    WHEN concentracaoAmonia <= 1 THEN 'Estável'
+    WHEN concentracaoAmonia <= 20 THEN 'Alerta'
     ELSE 'Alerta Crítico' END AS 'Estado'
 FROM Empresa JOIN Endereco ON Endereco.fkEmpresa = Empresa.idEmpresa
 JOIN Sensor ON Sensor.fkEndereco = Endereco.idEndereco
 JOIN Dado_captado ON Dado_captado.fkSensor = Sensor.idSensor
-WHERE Empresa.idEmpresa = 2;
-
-SELECT * FROM Dado_captado;
-SELECT * FROM Sensor;
+WHERE Endereco.idEndereco = 2;
