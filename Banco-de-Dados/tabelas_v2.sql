@@ -1,4 +1,4 @@
-DROP database amonia_sense;
+-- DROP database amonia_sense;
 CREATE DATABASE IF NOT EXISTS amonia_sense;
 USE amonia_sense;
 
@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS Dado_captado (
 CREATE TABLE Alerta (
     idAlerta INT PRIMARY KEY AUTO_INCREMENT,
     classificacao VARCHAR(30) NOT NULL,
-    descricao VARCHAR(255),
+    CONSTRAINT chkAlerta CHECK(classificacao IN ('Alerta', 'Alerta Crítico')),
     dataHora DATETIME DEFAULT CURRENT_TIMESTAMP,
     fkDado INT,
     fkSensor INT,
@@ -71,8 +71,6 @@ CREATE TABLE UsuarioAlerta (
     fkUsuario INT,
     fkAlerta INT,
     dataEnvio DATETIME DEFAULT CURRENT_TIMESTAMP,
-    dataVisualizacao DATETIME,
-    statusLeitura VARCHAR(20) DEFAULT 'Não visualizado',
     PRIMARY KEY (fkUsuario, fkAlerta),
     CONSTRAINT fkUsuarioAlerta
 	FOREIGN KEY (fkUsuario) REFERENCES Usuario(idUsuario),
@@ -80,27 +78,22 @@ CREATE TABLE UsuarioAlerta (
 	FOREIGN KEY (fkAlerta) REFERENCES Alerta(idAlerta)
 );
 
--- INSERT IGNORE: se o registro já existir (mesmo ID ou valor único), ele é mantido.
-INSERT IGNORE INTO Empresa VALUES
-(1, 'Frigorífico São Paulo', '12345678000101'),
-(2, 'Frigorífico Curitiba', '98765432000199');
+INSERT INTO Empresa VALUES
+(1, 'Frigorífico São Paulo', '12345678000101');
 
-INSERT IGNORE INTO Usuario VALUES
-(1, 'Carlos Silva', '12345678900', '11999770001', '1990-05-15', 1),
-(2, 'João Santos', '98765432100', '11999550002', '1995-08-20', 2);
+INSERT INTO Usuario VALUES
+(1, 'Carlos Silva', '12345678850', '11999770001', '1990-05-15', 1),
+(2, 'João Pedro', '12345678400', '11449770033', '1995-10-10', 1),
+(3, 'Savio Silva', '12345678800', '11449770009', '2000-03-22', 1);
 
-
-INSERT IGNORE INTO Login VALUES
+INSERT INTO Login VALUES
 (1, 'carlos@email.com', 'Carlos/123456', 1),
-(2, 'joao@email.com', 'João/123456', 2);
+(2, 'joao@email.com', 'João/123456', 1),
+(3, 'savio@email.com', 'Savio/123456', 1);
 
-INSERT IGNORE INTO Endereco VALUES
-(1, 'SP', 'São Paulo', 'Jacu-Pessegp, 1000', '03000000', 1),
-(2, 'PR', 'Curitiba', 'Av. das Indústrias, 800', '80000000', 2);
+INSERT INTO Endereco VALUES
+(1, 'SP', 'São Paulo', 'Jacu-Pessegp, 1000', '03000000', 1);
 
--- Um sensor por evaporador (1 a 6), igual ao dashboard (public/js/dados-evaporadores.js).
--- O sensor 1 recebe as leituras do Arduino (apiDataquino/main.js usa fkSensor = 1).
--- ON DUPLICATE KEY UPDATE corrige o evaporador de sensores que já existam no banco.
 INSERT INTO Sensor VALUES
 (1, 'MQ-2', 'Sensor de Gás', '1', 1),
 (2, 'MQ-2', 'Sensor de Gás', '2', 1),
