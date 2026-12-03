@@ -107,7 +107,9 @@
                 sessionStorage.setItem("EMAIL_USUARIO", usuario.email);
                 sessionStorage.setItem("NOME_USUARIO", usuario.nome);
                 sessionStorage.setItem("ID_USUARIO", usuario.id);
-                sessionStorage.setItem("AQUARIOS", JSON.stringify(usuario.aquarios || []));
+                sessionStorage.setItem("ID_ENDERECO", usuario.idEndereco);
+                sessionStorage.setItem("NOME_UNIDADE", usuario.nomeUnidade);
+                sessionStorage.setItem("SENSORES", JSON.stringify(usuario.sensores || []));
                 window.location.assign("./dashboard/dashboard.html");
             } catch (erro) {
                 mensagem.textContent = erro.message || "Não foi possível conectar ao servidor.";

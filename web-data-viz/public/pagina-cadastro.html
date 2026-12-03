@@ -74,24 +74,32 @@
             </p>
 
             <h2>NOME</h2>
-            <input type="text" value="Laura" placeholder="Digite seu nome" id="input_nome" autocomplete="name">
+            <input type="text" placeholder="Digite seu nome" id="input_nome" autocomplete="name">
 
             <h2>EMAIL</h2>
             <input type="email" placeholder="Digite seu email" id="input_cadastro" autocomplete="email">
 
             <h2>TELEFONE</h2>
-            <input type="tel" value="11998542165" placeholder="Digite seu telefone" id="input_telefone" autocomplete="tel">
+            <input type="tel" placeholder="Digite seu telefone" id="input_telefone" autocomplete="tel">
 
             <h2>DATA DE NASCIMENTO</h2>
-            <input type="date" value="2000-03-28" id="input_nascimento">
+            <input type="date" id="input_nascimento">
 
             <h2>CPF OU NÚMERO DO PASSAPORTE</h2>
-            <input type="text" value="75846589562" placeholder="Digite seu CPF ou passaporte" id="input_documento">
+            <input type="text" placeholder="Digite seu CPF ou passaporte" id="input_documento">
 
             <h2>EMPRESA</h2>
-            <select id="input_empresa">
+            <select id="input_empresa" onchange="carregarUnidades()">
                 <option value="">Carregando empresas...</option>
             </select>
+
+            <h2>UNIDADE</h2>
+            <select id="input_unidade" disabled>
+                <option value="">Selecione a empresa primeiro</option>
+            </select>
+
+            <h2>CÓDIGO DE ACESSO</h2>
+            <input type="text" id="input_codigo" placeholder="Código fornecido pela sua unidade" autocomplete="off">
 
             <h2>SENHA</h2>
             <input type="password" placeholder="Crie uma senha forte" id="input_criesenha" autocomplete="new-password" oninput="suaFuncao(this.value)">
@@ -126,12 +134,14 @@
             const dataNascimento = document.getElementById("input_nascimento").value;
             const documento = document.getElementById("input_documento").value.trim();
             const empresaId = document.getElementById("input_empresa").value;
+            const unidadeId = document.getElementById("input_unidade").value;
+            const codigoAcesso = document.getElementById("input_codigo").value.trim();
             const senha = document.getElementById("input_criesenha").value;
             const confirmacaoSenha = document.getElementById("input_repita").value;
             const mensagem = document.getElementById("div_mensagem");
             const botaoCadastrar = document.getElementById("btn_cadastrar");
 
-            if (!nome || !email || !telefone || !dataNascimento || !documento || !empresaId || !senha || !confirmacaoSenha) {
+            if (!nome || !email || !telefone || !dataNascimento || !documento || !empresaId || !unidadeId || !codigoAcesso || !senha || !confirmacaoSenha) {
                 mensagem.textContent = "Preencha todos os campos.";
                 return;
             }
@@ -165,7 +175,8 @@
                         emailServer: email,
                         dtNascServer: dataNascimento,
                         senhaServer: senha,
-                        idEmpresaVincularServer: empresaId
+                        idEnderecoServer: unidadeId,
+                        codigoAcessoServer: codigoAcesso
                     })
                 });
 
@@ -200,14 +211,52 @@
                     seletorEmpresa.add(new Option(empresa.nome, empresa.id));
                 });
 
-                seletorEmpresa.value = "2";
-
                 if (empresas.length === 0) {
                     mensagem.textContent = "Não há empresas cadastradas para vincular o usuário.";
                 }
             } catch (erro) {
                 seletorEmpresa.replaceChildren(new Option("Erro ao carregar empresas", ""));
                 mensagem.textContent = erro.message || "Não foi possível carregar as empresas.";
+            }
+        }
+
+        async function carregarUnidades() {
+            const empresaId = document.getElementById("input_empresa").value;
+            const seletorUnidade = document.getElementById("input_unidade");
+            const mensagem = document.getElementById("div_mensagem");
+
+            seletorUnidade.disabled = true;
+
+            if (!empresaId) {
+                seletorUnidade.replaceChildren(new Option("Selecione a empresa primeiro", ""));
+                return;
+            }
+
+            seletorUnidade.replaceChildren(new Option("Carregando unidades...", ""));
+
+            try {
+                const resposta = await fetch("/enderecos/empresa/" + encodeURIComponent(empresaId));
+                if (!resposta.ok) {
+                    throw new Error(`Não foi possível carregar as unidades (HTTP ${resposta.status}).`);
+                }
+
+                const unidades = await resposta.json();
+
+                // Se a empresa mudou enquanto a resposta chegava, ignora esta resposta.
+                if (document.getElementById("input_empresa").value !== empresaId) return;
+
+                seletorUnidade.replaceChildren(new Option("Selecione sua unidade", ""));
+                unidades.forEach(function (unidade) {
+                    seletorUnidade.add(new Option(unidade.nome, unidade.id));
+                });
+                seletorUnidade.disabled = unidades.length === 0;
+
+                if (unidades.length === 0) {
+                    mensagem.textContent = "Esta empresa ainda não tem unidades cadastradas.";
+                }
+            } catch (erro) {
+                seletorUnidade.replaceChildren(new Option("Erro ao carregar unidades", ""));
+                mensagem.textContent = erro.message || "Não foi possível carregar as unidades.";
             }
         }
 

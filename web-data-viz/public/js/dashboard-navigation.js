@@ -62,6 +62,15 @@
         }
     });
 
+    // Nome da unidade do usuário (gravado no login) na barra lateral e no cabeçalho.
+    var nomeUnidade = '';
+    try { nomeUnidade = sessionStorage.getItem('NOME_UNIDADE') || ''; } catch (_) { /* Sem sessão. */ }
+    if (nomeUnidade) {
+        document.querySelectorAll('.sidebar-workspace strong, [data-nome-unidade]').forEach(function (elemento) {
+            elemento.textContent = nomeUnidade;
+        });
+    }
+
     var name = '';
     var signedIn = false;
     try {
@@ -83,7 +92,7 @@
     }
     if (logoutButton) {
         logoutButton.addEventListener('click', function () {
-            ['EMAIL_USUARIO', 'NOME_USUARIO', 'ID_USUARIO', 'AQUARIOS', 'CAMARAS'].forEach(function (key) { sessionStorage.removeItem(key); });
+            ['EMAIL_USUARIO', 'NOME_USUARIO', 'ID_USUARIO', 'ID_ENDERECO', 'NOME_UNIDADE', 'SENSORES'].forEach(function (key) { sessionStorage.removeItem(key); });
             window.location.assign('../pagina-login.html');
         });
     }
