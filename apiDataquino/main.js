@@ -1,8 +1,10 @@
 // importa os bibliotecas necessários
 const { SerialPort, ReadlineParser } = require('serialport');
 const express = require('express');
-const mysql = require('mysql2');
 const path = require('path');
+const { pool } = require('./src/banco');
+const { criarRegistrador } = require('./src/leituras');
+const { iniciarSimulador } = require('./src/simulador');
 
 // constantes para configurações
 const SERIAL_BAUD_RATE = 9600;
@@ -12,6 +14,12 @@ const PORTA_SERIAL_PADRAO = process.env.ARDUINO_PORT || process.argv[2] || null;
 // habilita ou desabilita a inserção de dados no banco de dados
 const HABILITAR_OPERACAO_INSERIR = true;
 
+// habilita ou desabilita o simulador dos sensores sem Arduino (todos menos o sensor 1)
+const HABILITAR_SIMULADOR = true;
+
+// grava a leitura e gera os alertas (usada pela leitura real e pelo simulador)
+const { registrarLeitura } = criarRegistrador(pool);
+
 const normalizarIdentificador = (valor) => String(valor ?? '').replace(/^0x/i, '').toLowerCase();
 
 // função para comunicação serial
@@ -19,17 +27,6 @@ const serial = async (
     valoresSensorGas,
     estadoSensorGas,
 ) => {
-
-    // conexão com o banco de dados MySQL
-    let poolBancoDados = mysql.createPool(
-        {
-            host: 'localhost',
-            user: 'amoniasense',
-            password: 'AmoniaSense2026#',
-            database: 'amonia_sense',
-            port: 3307
-        }
-    ).promise();
 
     const portas = await SerialPort.list();
     let portaArduino = null;
@@ -94,12 +91,7 @@ arduino.pipe(new ReadlineParser({ delimiter: '\r\n' })).on('data', async (data) 
         }
 
         if (HABILITAR_OPERACAO_INSERIR) {
-            await poolBancoDados.execute(
-                'INSERT INTO Dado_captado (fkSensor, concentracaoAmonia) VALUES (1, ?)',
-                [sensorGas]
-            );
-
-            console.log('Valor inserido no banco:', sensorGas);
+            await registrarLeitura(1, sensorGas);
         }
     } else {
         console.log('Erro: valor de PPM inválido:', data);
@@ -168,6 +160,11 @@ const servidor = (
     // arrays para armazenar os valores dos sensores
     const valoresSensorGas = [];
     const estadoSensorGas = { ppm: null, capturadoEm: null };
+
+    // inicia o simulador (funciona mesmo sem o Arduino conectado)
+    if (HABILITAR_SIMULADOR) {
+        await iniciarSimulador(pool, registrarLeitura);
+    }
 
     // inicia a comunicação serial
     try {
