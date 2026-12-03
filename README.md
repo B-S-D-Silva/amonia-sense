@@ -8,84 +8,105 @@ Protótipo acadêmico de Internet das Coisas (IoT) para apoiar o monitoramento d
 
 ## Acessar a interface
 
-As telas web podem ser abertas individualmente:
+As páginas institucionais podem ser abertas direto pelo GitHub Pages:
 
 | Página | Acesso |
 | --- | --- |
 | Página inicial | [AmoniaSense](https://b-s-d-silva.github.io/amonia-sense/web-data-viz/public/index.html) |
 | Simulador financeiro | [Calculadora](https://b-s-d-silva.github.io/amonia-sense/web-data-viz/public/calculadora.html) |
-| Login demonstrativo | [Entrar](https://b-s-d-silva.github.io/amonia-sense/web-data-viz/public/pagina-login.html) |
-| Cadastro demonstrativo | [Criar conta](https://b-s-d-silva.github.io/amonia-sense/web-data-viz/public/pagina-cadastro.html) |
-| Dashboard | [Métricas](https://b-s-d-silva.github.io/amonia-sense/web-data-viz/public/dashboard/dashboard.html) |
 
-A interface estática é publicada pelo GitHub Pages a partir de `projeto/web`. A publicação é automatizada pelo GitHub Actions quando há atualização na branch `main`. As páginas de login e cadastro são apenas demonstrações visuais: não criam contas, não autenticam usuários e não armazenam os dados enviados.
+O GitHub Pages hospeda só arquivos estáticos: ele não executa a API Node.js nem se conecta ao MySQL. Por isso, **login, cadastro e dashboards só funcionam com o projeto rodando localmente** (veja [Como executar localmente](#como-executar-localmente)). A publicação é automatizada pelo GitHub Actions quando há atualização na branch `main`.
 
-## O que o protótipo propõe
+## O que o protótipo faz
 
-- **Leitura de gás:** aquisição periódica dos valores analógicos enviados pelo sensor conectado ao Arduino.
-- **Sinalização de anomalias:** indicação de condições de atenção e, na montagem física proposta, possibilidade de acionar alarme sonoro e sinalização visual local.
-- **Histórico:** armazenamento das leituras com data e hora em banco de dados relacional.
-- **Visualização:** acompanhamento dos valores e dos alertas em uma interface web.
+- **Leitura de gás:** o sensor conectado ao Arduino (sensor 1) envia leituras pela serial, que são gravadas no banco.
+- **Simulador:** os demais sensores recebem leituras simuladas, gravadas no banco a cada 2 segundos, para demonstrar várias unidades e evaporadores com um único Arduino.
+- **Unidades e código de acesso:** cada empresa tem unidades (endereços). No cadastro, o usuário escolhe a empresa, a unidade e informa o código de acesso daquela unidade; depois do login ele vê apenas a sua unidade.
+- **Alertas:** quando a leitura de um sensor piora de faixa, a API grava um alerta e o entrega a todos os usuários da unidade. No dashboard, o usuário pode marcar o alerta como visto.
+- **Dashboards e relatórios:** visão diária por evaporador, leituras em tempo real, relatório mensal e relatório de vazamentos do dia, todos calculados a partir do banco.
 - **Simulador financeiro:** estimativas de perdas por paralisação, custo de implementação de sensores e passivo trabalhista.
 
-As telas do site e a API são componentes separados. A publicação no GitHub Pages hospeda somente arquivos estáticos; ela não executa a API Node.js, acessa portas seriais ou conecta ao MySQL.
+### Limites de amônia
+
+| Concentração | Classificação |
+| --- | --- |
+| até 1 ppm | Estável |
+| acima de 1 até 20 ppm | Alerta |
+| acima de 20 ppm | Alerta Crítico |
+
+Um **vazamento**, nos relatórios, é uma sequência de minutos seguidos com pico acima de 1 ppm.
 
 ## Componentes do repositório
 
 | Caminho | Conteúdo |
 | --- | --- |
-| [`projeto/web/`](projeto/web/) | Site em HTML, CSS e JavaScript: página inicial, simulador financeiro, login e cadastro demonstrativos, além de imagens e estilos. |
-| [`apiDataquino/dat-acqu-ino/`](apiDataquino/dat-acqu-ino/) | API Node.js/Express para ler dados pela porta serial do Arduino e disponibilizar leituras em JSON. |
-| [`banco-de-dados/`](banco-de-dados/) | Diagrama MySQL e duas versões de scripts SQL para modelagem de clientes/empresas, locais, sensores, leituras e incidentes. |
+| [`web-data-viz/`](web-data-viz/) | Site (HTML, CSS e JavaScript em `public/`) e API do site em Node.js/Express (`app.js` e `src/`): cadastro, login, medidas, alertas e relatórios. |
+| [`apiDataquino/`](apiDataquino/) | API da serial (`main.js`): lê o Arduino, roda o simulador e grava leituras e alertas no MySQL (`src/`). |
+| [`Banco-de-Dados/tabelas_v2.sql`](Banco-de-Dados/tabelas_v2.sql) | Script do banco `amonia_sense`, com dados de teste. |
+| [`arduíno/codigo.c`](arduíno/codigo.c) | Código do Arduino que envia as leituras do sensor pela serial. |
 | [`.github/workflows/pages.yml`](.github/workflows/pages.yml) | Workflow de publicação do site no GitHub Pages. |
-
-**Observação sobre o hardware:** não há atualmente um sketch Arduino (`.ino`) neste repositório. O código da API pressupõe que o dispositivo envie leituras pela serial; o firmware e a montagem física precisam ser preparados separadamente.
 
 ## Como executar localmente
 
-### Interface web
+Pré-requisitos: Node.js e MySQL. O Arduino é opcional: sem ele, o sensor 1 aparece como inativo e os outros continuam com dados simulados.
 
-1. Clone o repositório:
+1. **Configure o banco.** As credenciais ficam em `web-data-viz/.env.dev` (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_DATABASE`) e valem para as duas APIs. Ajuste a porta e o usuário para o seu MySQL.
 
-   ```bash
-   git clone https://github.com/B-S-D-Silva/Amonia-Sense.git
-   cd Amonia-Sense
-   ```
+2. **Crie o banco** rodando [`Banco-de-Dados/tabelas_v2.sql`](Banco-de-Dados/tabelas_v2.sql) no MySQL Workbench ou no terminal.
 
-2. Abra `projeto/web/index.html` no navegador. A navegação do site permite acessar o simulador, o login e o cadastro. Também é possível abrir diretamente os outros arquivos `.html` da pasta.
+   > **Atenção:** o script começa com `DROP DATABASE IF EXISTS amonia_sense` e **apaga todos os dados** desse banco antes de recriá-lo. Ele pode ser executado quantas vezes for preciso.
 
-### API de aquisição serial
-
-Pré-requisitos: Node.js, Arduino conectado e configurado para transmitir dados pela serial, e opcionalmente um servidor MySQL.
-
-1. Entre na pasta da API e instale as dependências:
+3. **Inicie a API da serial e o simulador:**
 
    ```bash
-   cd apiDataquino/dat-acqu-ino
+   cd apiDataquino
    npm install
-   ```
-
-2. Configure a porta serial pela variável `ARDUINO_PORT` ou passe o caminho da porta como argumento. A API procura também um dispositivo Arduino compatível. A comunicação serial está configurada para **9600 baud**.
-
-3. Inicie o serviço:
-
-   ```bash
    npm start
    ```
 
-4. Com a API em execução, consulte as leituras em [`http://localhost:3300/sensores/gas`](http://localhost:3300/sensores/gas). Para encerrar, use `Ctrl+C` no terminal.
+   A porta serial pode ser informada pela variável `ARDUINO_PORT` ou como argumento; a comunicação usa **9600 baud**. Para desligar o simulador, mude `HABILITAR_SIMULADOR` para `false` em `main.js`.
 
-O código recebe valores separados por linha e mantém as leituras em memória enquanto o processo está ativo. A gravação no MySQL está desabilitada por padrão. Para habilitá-la, é necessário configurar as credenciais localmente e adaptar o `INSERT` à tabela e ao esquema escolhidos. **Não versione credenciais reais.** Os scripts SQL incluídos têm estruturas diferentes e não criam automaticamente a tabela `medida` esperada pelo exemplo atual da API.
+4. **Inicie o site** em outro terminal:
 
-### Banco de dados
+   ```bash
+   cd web-data-viz
+   npm install
+   npm start
+   ```
 
-Os arquivos [`banco-de-dados/tabelas.sql`](banco-de-dados/tabelas.sql) e [`banco-de-dados/tabelas_v2.sql`](banco-de-dados/tabelas_v2.sql) representam versões distintas do modelo. Revise e escolha a versão adequada antes de executar. Em especial, `tabelas.sql` começa com `DROP DATABASE IF EXISTS amonia_sense`, removendo o banco com esse nome e seus dados antes de recriá-lo. Faça backup e confirme o banco selecionado antes de executar qualquer script.
+   Acesse [http://localhost:3333](http://localhost:3333).
+
+### Contas e códigos de teste
+
+| Unidade | Empresa | Código de acesso | Sensores |
+| --- | --- | --- | --- |
+| Unidade Zona Leste | Frigorífico São Paulo | `ZL2026` | 1–6 (o sensor 1 é o Arduino) |
+| Unidade Industrial | Frigorífico Curitiba | `CT2026` | 7–9 |
+| Unidade Paulista | Frigorífico São Paulo | `PA2026` | 10–12 |
+| Unidade Centro | Frigorífico Curitiba | `CC2026` | 13–15 |
+
+| Login | Senha | Unidade |
+| --- | --- | --- |
+| `carlos@email.com` | `Carlos/123456` | Unidade Zona Leste |
+| `savio@email.com` | `Savio/123456` | Unidade Zona Leste |
+| `joao@email.com` | `João/123456` | Unidade Paulista |
+
+As senhas ficam em texto puro no banco, porque este é um projeto de demonstração.
+
+### Testes
+
+Os testes automáticos usam o executor embutido do Node (`node --test`):
+
+```bash
+cd web-data-viz && npm test
+cd apiDataquino && npm test
+```
 
 ## Tecnologias
 
 - **Interface:** HTML5, CSS3 e JavaScript.
-- **Aquisição serial:** Node.js, Express e SerialPort.
-- **Persistência prevista:** MySQL, com biblioteca `mysql2` na API.
+- **APIs:** Node.js, Express e SerialPort.
+- **Persistência:** MySQL, com a biblioteca `mysql2`.
 - **Hardware do protótipo didático:** Arduino e sensor MQ-2.
 - **Hospedagem das páginas estáticas:** GitHub Pages e GitHub Actions.
 
