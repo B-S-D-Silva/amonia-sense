@@ -17,10 +17,12 @@ var app = express();
 
 var indexRouter = require("./src/routes/index");
 var usuarioRouter = require("./src/routes/usuarios");
-var avisosRouter = require("./src/routes/avisos");
 var medidasRouter = require("./src/routes/medidas");
-var aquariosRouter = require("./src/routes/aquarios");
 var empresasRouter = require("./src/routes/empresas");
+var enderecosRouter = require("./src/routes/enderecos");
+var sensoresRouter = require("./src/routes/sensores");
+var alertasRouter = require("./src/routes/alertas");
+var relatoriosRouter = require("./src/routes/relatorios");
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -30,10 +32,12 @@ app.use(cors());
 
 app.use("/", indexRouter);
 app.use("/usuarios", usuarioRouter);
-app.use("/avisos", avisosRouter);
 app.use("/medidas", medidasRouter);
-app.use("/aquarios", aquariosRouter);
 app.use("/empresas", empresasRouter);
+app.use("/enderecos", enderecosRouter);
+app.use("/sensores", sensoresRouter);
+app.use("/alertas", alertasRouter);
+app.use("/relatorios", relatoriosRouter);
 
 app.listen(PORTA_APP, function () {
     console.log(`

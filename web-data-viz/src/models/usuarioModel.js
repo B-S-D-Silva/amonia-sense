@@ -2,29 +2,33 @@ var database = require("../database/config");
 
 function autenticar(email, senha) {
     var instrucaoSql = `
-        SELECT u.idUsuario AS id, u.nome, l.email, u.fkEmpresa AS empresaId
+        SELECT u.idUsuario AS id, u.nome, l.email,
+               e.idEndereco, e.nome AS nomeUnidade
         FROM Usuario u
         INNER JOIN Login l ON l.fkUsuario = u.idUsuario
+        INNER JOIN Endereco e ON e.idEndereco = u.fkEndereco
         WHERE l.email = ? AND l.senha = ?;
     `;
 
     return database.executar(instrucaoSql, [email, senha]);
 }
 
-async function cadastrar(nome, docFumento, telefone, email, dtNasc, senha, fkEmpresa) {
-    var resultadoUsuario = await database.executar(`
-        INSERT INTO Usuario (nome, documento, telefone, dtNasc, fkEmpresa)
-        VALUES (?, ?, ?, ?, ?);
-    `, [nome, documento, telefone, dtNasc, fkEmpresa]);
+// Grava o usuário e o login juntos: se o login falhar (ex.: e-mail repetido),
+// o usuário também não fica gravado.
+function cadastrar(nome, documento, telefone, email, dtNasc, senha, idEndereco) {
+    return database.transacao(async function (executar) {
+        var resultadoUsuario = await executar(`
+            INSERT INTO Usuario (nome, documento, telefone, dtNasc, fkEndereco)
+            VALUES (?, ?, ?, ?, ?);
+        `, [nome, documento, telefone, dtNasc, idEndereco]);
 
-    var idUsuario = resultadoUsuario.insertId;
+        await executar(`
+            INSERT INTO Login (email, senha, fkUsuario)
+            VALUES (?, ?, ?);
+        `, [email, senha, resultadoUsuario.insertId]);
 
-    await database.executar(`
-        INSERT INTO Login (email, senha, fkUsuario)
-        VALUES (?, ?, ?);
-    `, [email, senha, idUsuario]);
-
-    return resultadoUsuario;
+        return resultadoUsuario;
+    });
 }
 
 module.exports = {

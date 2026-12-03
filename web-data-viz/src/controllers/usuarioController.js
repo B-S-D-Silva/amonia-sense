@@ -1,5 +1,7 @@
 var usuarioModel = require("../models/usuarioModel");
-var aquarioModel = require("../models/aquarioModel");
+var enderecoModel = require("../models/enderecoModel");
+var sensorModel = require("../models/sensorModel");
+var { idValido } = require("../utils/validacao");
 
 async function autenticar(req, res) {
     var email = req.body && req.body.emailServer;
@@ -17,13 +19,15 @@ async function autenticar(req, res) {
         }
 
         var usuario = resultadoAutenticar[0];
-        var sensores = await aquarioModel.buscarAquariosPorEmpresa(usuario.empresaId);
+        var sensores = await sensorModel.listarPorEndereco(usuario.idEndereco);
 
         return res.status(200).json({
             id: usuario.id,
-            email: usuario.email,
             nome: usuario.nome,
-            aquarios: sensores
+            email: usuario.email,
+            idEndereco: usuario.idEndereco,
+            nomeUnidade: usuario.nomeUnidade,
+            sensores: sensores
         });
     } catch (erro) {
         console.error("Houve um erro ao realizar o login:", erro);
@@ -39,14 +43,20 @@ async function cadastrar(req, res) {
     var email = dados.emailServer;
     var dtNasc = dados.dtNascServer;
     var senha = dados.senhaServer;
-    var fkEmpresa = Number(dados.idEmpresaVincularServer);
+    var idEndereco = idValido(dados.idEnderecoServer);
+    var codigoAcesso = String(dados.codigoAcessoServer || "").trim();
 
-    if (!nome || !documento || !telefone || !email || !dtNasc || !senha || !Number.isInteger(fkEmpresa) || fkEmpresa < 1) {
+    if (!nome || !documento || !telefone || !email || !dtNasc || !senha || idEndereco === null || !codigoAcesso) {
         return res.status(400).send("Preencha todos os campos obrigatórios do cadastro.");
     }
 
     try {
-        var resultado = await usuarioModel.cadastrar(nome, documento, telefone, email, dtNasc, senha, fkEmpresa);
+        var unidade = await enderecoModel.validarCodigo(idEndereco, codigoAcesso);
+        if (unidade.length !== 1) {
+            return res.status(403).send("Código de acesso inválido.");
+        }
+
+        var resultado = await usuarioModel.cadastrar(nome, documento, telefone, email, dtNasc, senha, idEndereco);
         return res.status(201).json({ id: resultado.insertId });
     } catch (erro) {
         console.error("Houve um erro ao cadastrar o usuário:", erro);

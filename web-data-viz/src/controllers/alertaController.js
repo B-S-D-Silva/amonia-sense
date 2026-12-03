@@ -1,0 +1,56 @@
+var alertaModel = require("../models/alertaModel");
+var { idValido } = require("../utils/validacao");
+
+function descreverAlerta(evaporador, ppm) {
+    return "Evaporador " + evaporador + " · " +
+        ppm.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ppm";
+}
+
+// GET /alertas/usuario/:idUsuario
+async function listarPorUsuario(req, res) {
+    var idUsuario = idValido(req.params.idUsuario);
+    if (idUsuario === null) {
+        return res.sendStatus(400);
+    }
+
+    try {
+        var alertas = await alertaModel.listarPorUsuario(idUsuario);
+        res.set("Cache-Control", "no-store");
+        return res.status(200).json(alertas.map(function (alerta) {
+            var ppm = Number(alerta.ppm);
+            return {
+                idAlerta: alerta.idAlerta,
+                classificacao: alerta.classificacao,
+                dataHora: alerta.dataHora,
+                evaporador: alerta.evaporador,
+                ppm: ppm,
+                descricao: descreverAlerta(alerta.evaporador, ppm)
+            };
+        }));
+    } catch (erro) {
+        console.error("Erro ao listar os alertas:", erro.message);
+        return res.sendStatus(500);
+    }
+}
+
+// DELETE /alertas/:idAlerta/usuario/:idUsuario
+async function marcarVisualizado(req, res) {
+    var idAlerta = idValido(req.params.idAlerta);
+    var idUsuario = idValido(req.params.idUsuario);
+    if (idAlerta === null || idUsuario === null) {
+        return res.sendStatus(400);
+    }
+
+    try {
+        var resultado = await alertaModel.marcarVisualizado(idAlerta, idUsuario);
+        return res.sendStatus(resultado.affectedRows > 0 ? 204 : 404);
+    } catch (erro) {
+        console.error("Erro ao marcar o alerta como visto:", erro.message);
+        return res.sendStatus(500);
+    }
+}
+
+module.exports = {
+    listarPorUsuario,
+    marcarVisualizado
+};

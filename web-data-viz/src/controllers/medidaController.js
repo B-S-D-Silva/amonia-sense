@@ -1,48 +1,62 @@
 var medidaModel = require("../models/medidaModel");
+var sensorModel = require("../models/sensorModel");
+var { idValido, dataValida } = require("../utils/validacao");
+var { converterHora, numeroOuNulo, statusAoVivo, montarMedidasEndereco } = require("../utils/medidas");
 
-function buscarUltimasMedidas(req, res) {
+// GET /medidas/sensor/:idSensor/:data[?tempoReal=1]
+async function porSensor(req, res) {
+    var idSensor = idValido(req.params.idSensor);
+    var data = req.params.data;
+    if (idSensor === null || !dataValida(data)) {
+        return res.sendStatus(400);
+    }
 
-    const limite_linhas = 7;
-
-    var idAquario = req.params.idAquario;
-
-    console.log(`Recuperando as ultimas ${limite_linhas} medidas`);
-
-    medidaModel.buscarUltimasMedidas(idAquario, limite_linhas).then(function (resultado) {
-        if (resultado.length > 0) {
-            res.status(200).json(resultado);
-        } else {
-            res.status(204).send("Nenhum resultado encontrado!")
+    try {
+        var horas = await medidaModel.buscarHorasSensor(idSensor, data);
+        var recentes = req.query.tempoReal === "1"
+            ? await medidaModel.buscarRecentesSensor(idSensor, data)
+            : [];
+        var status = await sensorModel.buscarStatus(idSensor);
+        if (status.length === 0) {
+            return res.sendStatus(404);
         }
-    }).catch(function (erro) {
-        console.log(erro);
-        console.log("Houve um erro ao buscar as ultimas medidas.", erro.sqlMessage);
-        res.status(500).json(erro.sqlMessage);
-    });
+
+        res.set("Cache-Control", "no-store");
+        var aoVivo = statusAoVivo(status[0]);
+        return res.status(200).json({
+            horas: horas.map(converterHora),
+            recentes: recentes.reverse().map(function (leitura) {
+                return Object.assign({}, leitura, { ppm: numeroOuNulo(leitura.ppm) });
+            }),
+            atual: aoVivo.atual,
+            ativo: aoVivo.ativo
+        });
+    } catch (erro) {
+        console.error("Erro ao consultar as medidas do sensor:", erro.message);
+        return res.sendStatus(500);
+    }
 }
 
+// GET /medidas/endereco/:idEndereco/:data
+async function porEndereco(req, res) {
+    var idEndereco = idValido(req.params.idEndereco);
+    var data = req.params.data;
+    if (idEndereco === null || !dataValida(data)) {
+        return res.sendStatus(400);
+    }
 
-function buscarMedidasEmTempoReal(req, res) {
-
-    var idAquario = req.params.idAquario;
-
-    console.log(`Recuperando medidas em tempo real`);
-
-    medidaModel.buscarMedidasEmTempoReal(idAquario).then(function (resultado) {
-        if (resultado.length > 0) {
-            res.status(200).json(resultado);
-        } else {
-            res.status(204).send("Nenhum resultado encontrado!")
-        }
-    }).catch(function (erro) {
-        console.log(erro);
-        console.log("Houve um erro ao buscar as ultimas medidas.", erro.sqlMessage);
-        res.status(500).json(erro.sqlMessage);
-    });
+    try {
+        var sensores = await sensorModel.listarComStatus(idEndereco);
+        var horas = await medidaModel.buscarHorasEndereco(idEndereco, data);
+        res.set("Cache-Control", "no-store");
+        return res.status(200).json(montarMedidasEndereco(sensores, horas));
+    } catch (erro) {
+        console.error("Erro ao consultar as medidas da unidade:", erro.message);
+        return res.sendStatus(500);
+    }
 }
 
 module.exports = {
-    buscarUltimasMedidas,
-    buscarMedidasEmTempoReal
-
-}
+    porSensor,
+    porEndereco
+};
