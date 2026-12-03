@@ -39,7 +39,7 @@
 
     function atualizarResumoMensal() {
         var diasComVazamento = relatorioDiario.filter(function (registro) {
-            return registro.vazamentos.length > 0;
+            return registro.quantidadeVazamentos > 0;
         });
         var duracaoTotal = diasComVazamento.reduce(function (total, registro) {
             return total + registro.duracaoTotalMinutos;
@@ -86,10 +86,10 @@
             return registro.duracaoTotalMinutos / 60;
         });
         var coresBarras = relatorioDiario.map(function (registro) {
-            return registro.vazamentos.length > 0 ? cores.vazamento : cores.semVazamento;
+            return registro.quantidadeVazamentos > 0 ? cores.vazamento : cores.semVazamento;
         });
         var coresHover = relatorioDiario.map(function (registro) {
-            return registro.vazamentos.length > 0 ? cores.vazamentoHover : cores.semVazamentoHover;
+            return registro.quantidadeVazamentos > 0 ? cores.vazamentoHover : cores.semVazamentoHover;
         });
 
         if (graficoMensal) {
@@ -136,9 +136,9 @@
                             },
                             label: function (contexto) {
                                 var registro = relatorioDiario[contexto.dataIndex];
-                                if (registro.vazamentos.length === 0) return 'Sem vazamento';
+                                if (registro.quantidadeVazamentos === 0) return 'Sem vazamento';
                                 var duracao = RelatoriosVazamentos.formatarDuracao(registro.duracaoTotalMinutos);
-                                var quantidade = registro.vazamentos.length;
+                                var quantidade = registro.quantidadeVazamentos;
                                 return duracao + ' · ' + quantidade +
                                     (quantidade === 1 ? ' ocorrência' : ' ocorrências');
                             }
@@ -168,15 +168,28 @@
         });
     }
 
-    function atualizarGrafico() {
+    async function atualizarGrafico() {
         if (!mesValido(seletorMes.value)) {
             seletorMes.value = ultimoMesValido;
             return;
         }
 
         ultimoMesValido = seletorMes.value;
-        var partes = seletorMes.value.split('-').map(Number);
-        relatorioDiario = RelatoriosVazamentos.criarMes(partes[0], partes[1]);
+        var mesPedido = seletorMes.value;
+        var partes = mesPedido.split('-').map(Number);
+        var dias;
+
+        try {
+            dias = await RelatoriosVazamentos.criarMes(partes[0], partes[1]);
+        } catch (erro) {
+            console.error('Erro ao carregar o relatório mensal:', erro);
+            dias = [];
+        }
+
+        // Se o usuário trocou de mês enquanto a resposta chegava, ignora esta resposta.
+        if (seletorMes.value !== mesPedido) return;
+
+        relatorioDiario = dias;
         document.getElementById('subtituloGrafico').textContent =
             'Horas totais de vazamento registradas por dia em ' + formatarMes(partes[0], partes[1]) + '.';
         atualizarResumoMensal();

@@ -419,9 +419,10 @@
     </main>
 
     <script>
+        (async function () {
         var parametros = new URLSearchParams(window.location.search);
         var dataISO = parametros.get('data');
-        var relatorio = RelatoriosVazamentos.obterDia(dataISO);
+        var relatorio = await RelatoriosVazamentos.obterDia(dataISO);
 
         if (!relatorio) {
             document.getElementById('erroRelatorio').hidden = false;
@@ -488,7 +489,7 @@
                     var rotulo = document.createElement('small');
                     rotulo.textContent = 'OCORRÊNCIA ' + String(indice + 1).padStart(2, '0');
                     var nomeSensor = document.createElement('h3');
-                    nomeSensor.textContent = vazamento.sensor;
+                    nomeSensor.textContent = vazamento.evaporador + ' · ' + vazamento.sensor;
                     var localSensor = document.createElement('p');
                     localSensor.className = 'local-vazamento';
                     localSensor.textContent = vazamento.sala;
@@ -535,6 +536,7 @@
                 });
             }
         }
+        })();
     </script>
     <script src="../js/dashboard-navigation.js"></script>
 </body>
