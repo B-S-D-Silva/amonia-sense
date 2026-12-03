@@ -50,7 +50,7 @@
             <p class="section-eyebrow">VISÃO DIÁRIA · MONITORAMENTO</p>
             <h1>Monitoramento diário</h1>
             <p id="dataSelecionada"></p>
-            <p>Sala de carnes bovinas</p>
+            <p data-nome-unidade>Sala de carnes bovinas</p>
             <span id="descricaoDia">Clique em um evaporador para ver as leituras do dia.</span>
         </div>
 
@@ -62,7 +62,7 @@
                 </div>
 
                 <div class="valor">
-                    <span id="totalEvaporadores">6/6</span>
+                    <span id="totalEvaporadores">–</span>
                     <small>ativos</small>
                 </div>
                 <div class="linha2"></div>
@@ -102,10 +102,25 @@
                     <p>Clique em um evaporador para ver o gráfico do dia selecionado.</p>
                 </div>
 
-                <span class="contador-evaporadores" id="contadorEvaporadores">6/6 evaporadores monitorados</span>
+                <span class="contador-evaporadores" id="contadorEvaporadores">–</span>
             </div>
 
             <div class="evaporadores-grid" id="listaEvaporadores"></div>
+
+        </section>
+
+        <section class="alertas-section" aria-labelledby="tituloAlertas">
+
+            <div class="evaporadores-topo">
+                <div>
+                    <h2 id="tituloAlertas">Alertas</h2>
+                    <p>Alertas da sua unidade que ainda não foram vistos.</p>
+                </div>
+
+                <span class="contador-evaporadores" id="contadorAlertas">–</span>
+            </div>
+
+            <ul class="lista-alertas" id="listaAlertas"></ul>
 
         </section>
 
@@ -285,12 +300,14 @@
             }
         }
 
-        function renderizar(capturas) {
-            if (hoje === DadosEvaporadores.dataHojeISO()) DadosEvaporadores.atualizarSimulacoes();
+        function renderizar(capturasPorSensor) {
             var analises = DadosEvaporadores.evaporadores.map(function (evaporador) {
+                var capturas = capturasPorSensor.find(function (item) {
+                    return item.idSensor === evaporador.id;
+                }) || DadosEvaporadores.capturasVazias();
                 return {
                     evaporador: evaporador,
-                    resumo: DadosEvaporadores.obterResumo(evaporador, hoje, evaporador.id === 1 ? capturas : undefined)
+                    resumo: DadosEvaporadores.obterResumo(evaporador, hoje, capturas)
                 };
             });
 
@@ -303,8 +320,86 @@
             });
         }
 
-        renderizar({ leituras: Array(24).fill(null) });
-        DadosEvaporadores.acompanharEvaporador1(hoje, renderizar);
+        renderizar([]);
+        DadosEvaporadores.acompanharEndereco(sessionStorage.getItem('ID_ENDERECO'), hoje, renderizar);
+
+        // Alertas pendentes do usuário
+        var idUsuario = sessionStorage.getItem('ID_USUARIO');
+        var listaAlertas = document.getElementById('listaAlertas');
+        var contadorAlertas = document.getElementById('contadorAlertas');
+
+        function formatarDataHoraAlerta(valor) {
+            var data = new Date(valor);
+            return String(data.getDate()).padStart(2, '0') + '/' +
+                String(data.getMonth() + 1).padStart(2, '0') + ' ' +
+                data.toLocaleTimeString('pt-BR');
+        }
+
+        function criarItemAlerta(alerta) {
+            var item = document.createElement('li');
+            item.className = 'alerta-item';
+
+            var informacoes = document.createElement('div');
+            var descricao = document.createElement('strong');
+            descricao.textContent = alerta.descricao;
+            var horario = document.createElement('small');
+            horario.textContent = formatarDataHoraAlerta(alerta.dataHora);
+            informacoes.append(descricao, horario);
+
+            var selo = document.createElement('span');
+            selo.className = 'sensor-badge ' + (alerta.classificacao === 'Alerta Crítico' ? 'critical' : 'attention');
+            selo.textContent = alerta.classificacao;
+
+            var botao = document.createElement('button');
+            botao.type = 'button';
+            botao.className = 'botao-visto';
+            botao.textContent = 'Marcar como visto';
+            botao.addEventListener('click', async function () {
+                botao.disabled = true;
+                try {
+                    var resposta = await fetch('/alertas/' + alerta.idAlerta + '/usuario/' + encodeURIComponent(idUsuario), { method: 'DELETE' });
+                    if (!resposta.ok && resposta.status !== 404) throw new Error('HTTP ' + resposta.status);
+                } catch (erro) {
+                    console.error('Erro ao marcar o alerta como visto:', erro);
+                    botao.disabled = false;
+                    return;
+                }
+                carregarAlertas();
+            });
+
+            item.append(informacoes, selo, botao);
+            return item;
+        }
+
+        async function carregarAlertas() {
+            try {
+                var resposta = await fetch('/alertas/usuario/' + encodeURIComponent(idUsuario), { cache: 'no-store' });
+                if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
+                var alertas = await resposta.json();
+
+                listaAlertas.replaceChildren();
+                if (alertas.length === 0) {
+                    var vazio = document.createElement('li');
+                    vazio.className = 'alerta-vazio';
+                    vazio.textContent = 'Nenhum alerta pendente.';
+                    listaAlertas.appendChild(vazio);
+                } else {
+                    alertas.forEach(function (alerta) {
+                        listaAlertas.appendChild(criarItemAlerta(alerta));
+                    });
+                }
+                contadorAlertas.textContent = alertas.length + (alertas.length === 1 ? ' pendente' : ' pendentes');
+            } catch (erro) {
+                console.error('Erro ao carregar os alertas:', erro);
+            }
+        }
+
+        function atualizarAlertasPeriodicamente() {
+            carregarAlertas();
+            setTimeout(atualizarAlertasPeriodicamente, 5000);
+        }
+
+        atualizarAlertasPeriodicamente();
 
     </script>
 

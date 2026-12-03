@@ -223,7 +223,7 @@
     <script>
 
         var parametros = new URLSearchParams(window.location.search);
-        var idEvaporador = Number(parametros.get('id')) || 1;
+        var idEvaporador = Number(parametros.get('id'));
 
         var evaporador = DadosEvaporadores.obterEvaporador(idEvaporador) ||
             DadosEvaporadores.evaporadores[0];
@@ -289,7 +289,7 @@
                         pointBorderColor: function (context) {
                             var valor = context.raw;
 
-                            if (valor >= 20) return '#df2337';
+                            if (valor > 20) return '#df2337';
                             if (valor > 1) return '#d49a2a';
                             return '#20a36b';
                         },
@@ -302,7 +302,7 @@
                             borderColor: function (context) {
                                 var valor = context.p1.parsed.y;
 
-                                if (valor >= 20) return '#df2337';
+                                if (valor > 20) return '#df2337';
                                 if (valor > 1) return '#d49a2a';
                                 return '#20a36b';
                             }
@@ -511,14 +511,8 @@
             renderizarEventos(resumo);
         }
 
-        if (evaporador.id === 1) {
-            renderizar({ leituras: Array(24).fill(null) });
-            DadosEvaporadores.acompanharEvaporador1(hoje, renderizar, tempoReal);
-        } else if (tempoReal) {
-            DadosEvaporadores.acompanharSimulacao(evaporador, renderizar);
-        } else {
-            renderizar();
-        }
+        renderizar(DadosEvaporadores.capturasVazias());
+        DadosEvaporadores.acompanharSensor(evaporador.id, hoje, renderizar, tempoReal);
 
     </script>
 

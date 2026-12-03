@@ -9,44 +9,25 @@
         'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
         'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
     ];
-    var evaporadores = [
-        {
-            id: 1,
-            nome: 'Evaporador 1',
-            sensor: 'Sensor 1',
-            leiturasHoje: Array(24).fill(null)
-        },
-        {
-            id: 2,
-            nome: 'Evaporador 2',
-            sensor: 'Sensor 2',
-            leiturasHoje: Array(24).fill(null)
-        },
-        {
-            id: 3,
-            nome: 'Evaporador 3',
-            sensor: 'Sensor 3',
-            leiturasHoje: Array(24).fill(null)
-        },
-        {
-            id: 4,
-            nome: 'Evaporador 4',
-            sensor: 'Sensor 4',
-            leiturasHoje: Array(24).fill(null)
-        },
-        {
-            id: 5,
-            nome: 'Evaporador 5',
-            sensor: 'Sensor 5',
-            leiturasHoje: Array(24).fill(null)
-        },
-        {
-            id: 6,
-            nome: 'Evaporador 6',
-            sensor: 'Sensor 6',
-            leiturasHoje: Array(24).fill(null)
+    // Os evaporadores são os sensores da unidade do usuário, gravados na sessão pelo login.
+    function lerSensoresDaSessao() {
+        try {
+            var sensores = JSON.parse(global.sessionStorage.getItem('SENSORES') || '[]');
+            return Array.isArray(sensores) ? sensores : [];
+        } catch (_) {
+            return [];
         }
-    ];
+    }
+
+    var evaporadores = lerSensoresDaSessao().map(function (sensor) {
+        return {
+            id: Number(sensor.idSensor),
+            nome: 'Evaporador ' + sensor.evaporador,
+            sensor: 'Sensor ' + sensor.idSensor
+        };
+    });
+
+    var INTERVALO_ATUALIZACAO_MS = 2000;
 
     function formatarISO(data) {
         return data.getFullYear() + '-' +
@@ -124,128 +105,110 @@
         };
     }
 
-    function gerarPpmSimulado(evaporador) {
-        var restantes = evaporador.amostrasEmAlerta || 0;
-        if (restantes === 0 && Math.random() < 0.02) restantes = 5;
-
-        evaporador.amostrasEmAlerta = Math.max(0, restantes - 1);
-        var centesimos = restantes > 0 ? 100 + Math.floor(Math.random() * 700) : Math.floor(Math.random() * 100);
-        return centesimos / 100;
-    }
-
-    function atualizarSimulacoes() {
-        var hora = new Date().getHours();
-        evaporadores.slice(1).forEach(function (evaporador) {
-            evaporador.leiturasHoje[hora] = gerarPpmSimulado(evaporador);
-        });
-    }
-
-    function acompanharSimulacao(evaporador, renderizar) {
-        var recentes = [];
-        function atualizar() {
-            var agora = new Date();
-            var ppm = gerarPpmSimulado(evaporador);
-            evaporador.leiturasHoje[agora.getHours()] = ppm;
-            recentes.push({ horario: agora.toLocaleTimeString("pt-BR"), ppm: ppm });
-            if (recentes.length > 60) recentes.shift();
-            renderizar({ leituras: evaporador.leiturasHoje.slice(), recentes: recentes });
-            setTimeout(atualizar, 1000);
-        }
-        atualizar();
-    }
-
-    function obterLeituras(evaporador, dataISO) {
-        if (dataISO === dataHojeISO()) return evaporador.leiturasHoje.slice();
-        return Array(24).fill(null);
-    }
-
     function obterEstado(valor) {
         if (!Number.isFinite(valor)) {
             return { rotulo: 'Inativo', acao: 'Sem captação de dados', chave: 'inactive' };
         }
 
-        if (valor < 1) {
+        // Limites da equipe: até 1 ppm estável; acima de 1 até 20 alerta; acima de 20 crítico.
+        if (valor <= 1) {
             return { rotulo: 'Estável', acao: 'Manter rotina', chave: 'stable' };
         }
 
-        if (valor < 20) {
+        if (valor <= 20) {
             return { rotulo: 'Alerta', acao: 'Verificar área', chave: 'attention' };
         }
 
         return { rotulo: 'Alerta crítico', acao: 'Evacuar área', chave: 'critical' };
     }
 
-    async function acompanharEvaporador1(data, renderizar, tempoReal = false) {
-        var consultarTempoReal = tempoReal || data === dataHojeISO();
+    // Converte as horas devolvidas pela API em vetores de 24 posições.
+    function capturasDasHoras(horas) {
         var leituras = Array(24).fill(null);
         var picos = Array(24).fill(null);
-        var recentes = [];
-        var atual = null;
-        var ativo = false;
+        (horas || []).forEach(function (hora) {
+            leituras[hora.hora] = Number(hora.ultima);
+            picos[hora.hora] = Number(hora.pico);
+        });
+        return { leituras: leituras, picos: picos };
+    }
+
+    // Hoje: status ao vivo da API. Outro dia: ativo se houve leitura, atual = última hora com leitura.
+    function definirStatus(capturas, item, dataISO) {
+        if (dataISO === dataHojeISO()) {
+            capturas.ativo = item.ativo === true;
+            capturas.atual = capturas.ativo && Number.isFinite(item.atual) ? item.atual : null;
+        } else {
+            var validas = capturas.leituras.filter(Number.isFinite);
+            capturas.ativo = validas.length > 0;
+            capturas.atual = capturas.ativo ? validas[validas.length - 1] : null;
+        }
+        return capturas;
+    }
+
+    function capturasVazias() {
+        return { leituras: Array(24).fill(null), picos: Array(24).fill(null), recentes: [], ativo: false, atual: null };
+    }
+
+    // Leituras de todos os sensores da unidade; repete a cada 2 s enquanto a data for hoje.
+    async function acompanharEndereco(idEndereco, data, renderizar) {
+        var capturasPorSensor = [];
 
         try {
-            var resposta = await fetch('/medidas/evaporador-1/' + encodeURIComponent(data) + (consultarTempoReal ? '?tempoReal=1' : ''));
+            var resposta = await fetch('/medidas/endereco/' + encodeURIComponent(idEndereco) + '/' + encodeURIComponent(data), { cache: 'no-store' });
             if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
 
             var dados = await resposta.json();
-            var horas = consultarTempoReal ? dados.horas : dados;
-            horas.forEach(function (hora) {
-                leituras[hora.hora] = Number(hora.ultima);
-                picos[hora.hora] = Number(hora.pico);
+            capturasPorSensor = dados.map(function (item) {
+                var capturas = definirStatus(capturasDasHoras(item.horas), item, data);
+                capturas.idSensor = item.idSensor;
+                return capturas;
             });
-            recentes = consultarTempoReal ? dados.recentes : [];
         } catch (erro) {
-            console.error('Erro ao consultar o histórico do Evaporador 1:', erro);
+            console.error('Erro ao consultar as leituras da unidade:', erro);
         }
 
+        renderizar(capturasPorSensor);
+
         if (data === dataHojeISO()) {
-            try {
-                var respostaSensor = await fetch('http://localhost:3300/sensores/gas/estado', { cache: 'no-store' });
-                if (!respostaSensor.ok) throw new Error('HTTP ' + respostaSensor.status);
+            global.setTimeout(function () { acompanharEndereco(idEndereco, data, renderizar); }, INTERVALO_ATUALIZACAO_MS);
+        }
+    }
 
-                var estadoSensor = await respostaSensor.json();
-                var capturadoEm = Number(estadoSensor.capturadoEm);
-                var ppm = Number(estadoSensor.ppm);
-                var idadeCaptura = Date.now() - capturadoEm;
-                ativo = estadoSensor.ativo === true && Number.isFinite(ppm) &&
-                    Number.isFinite(capturadoEm) && idadeCaptura >= 0 && idadeCaptura <= 10000;
+    // Leituras de um sensor; repete a cada 2 s enquanto a data for hoje.
+    async function acompanharSensor(idSensor, data, renderizar, tempoReal) {
+        var consultarTempoReal = tempoReal || data === dataHojeISO();
+        var capturas = capturasVazias();
 
-                if (ativo) {
-                    atual = ppm;
-                    var horaAtual = new Date().getHours();
-                    leituras[horaAtual] = ppm;
-                    picos[horaAtual] = Number.isFinite(picos[horaAtual])
-                        ? Math.max(picos[horaAtual], ppm)
-                        : ppm;
-                    recentes.push({ horario: new Date().toLocaleTimeString('pt-BR'), ppm: ppm });
-                    if (recentes.length > 60) recentes.shift();
-                }
-            } catch (erro) {
-                ativo = false;
-                atual = null;
-            }
-        } else {
-            var leiturasValidas = leituras.filter(Number.isFinite);
-            ativo = leiturasValidas.length > 0;
-            atual = ativo ? leiturasValidas[leiturasValidas.length - 1] : null;
+        try {
+            var resposta = await fetch('/medidas/sensor/' + encodeURIComponent(idSensor) + '/' + encodeURIComponent(data) +
+                (consultarTempoReal ? '?tempoReal=1' : ''), { cache: 'no-store' });
+            if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
+
+            var dados = await resposta.json();
+            capturas = definirStatus(capturasDasHoras(dados.horas), dados, data);
+            capturas.recentes = dados.recentes || [];
+        } catch (erro) {
+            console.error('Erro ao consultar as leituras do sensor:', erro);
         }
 
-        renderizar({ leituras: leituras, picos: picos, recentes: recentes, ativo: ativo, atual: atual });
+        renderizar(capturas);
 
         if (data === dataHojeISO()) {
-            setTimeout(function () { acompanharEvaporador1(data, renderizar, tempoReal); }, 1000);
+            global.setTimeout(function () { acompanharSensor(idSensor, data, renderizar, tempoReal); }, INTERVALO_ATUALIZACAO_MS);
         }
     }
 
     function obterResumo(evaporador, dataISO, capturas) {
-        var leituras = capturas ? capturas.leituras : obterLeituras(evaporador, dataISO);
+        capturas = capturas || capturasVazias();
+        var leituras = capturas.leituras;
         var validas = leituras.filter(Number.isFinite);
-        var atual = capturas && Object.prototype.hasOwnProperty.call(capturas, 'atual')
+        var atual = Object.prototype.hasOwnProperty.call(capturas, 'atual')
             ? capturas.atual
             : (validas.length ? validas[validas.length - 1] : null);
-        var picos = capturas && capturas.picos ? capturas.picos : leituras;
+        var picos = capturas.picos ? capturas.picos : leituras;
         var pico = validas.length ? Math.max.apply(null, picos.filter(Number.isFinite)) : null;
-        var captacaoInativa = (evaporador.id === 1 && capturas && capturas.ativo === false) || atual === null;
+        var captacaoInativa = capturas.ativo === false || atual === null;
         var estado = captacaoInativa ? obterEstado(null) : obterEstado(atual);
         var alertas = [];
 
@@ -272,26 +235,6 @@
         };
     }
 
-    function obterEstadoDoDia(dataISO, evaporador) {
-        var ranking = { stable: 0, attention: 1, critical: 2 };
-        var pior = 'stable';
-        var alvos = evaporador ? [evaporador] : evaporadores;
-
-        alvos.forEach(function (item) {
-            var resumo = obterResumo(item, dataISO);
-            if (!Number.isFinite(resumo.pico)) return;
-            var chave = obterEstado(resumo.pico).chave;
-
-            if (ranking[chave] > ranking[pior]) {
-                pior = chave;
-            }
-        });
-
-        if (pior === 'critical') return obterEstado(20);
-        if (pior === 'attention') return obterEstado(1);
-        return obterEstado(0);
-    }
-
     function obterEvaporador(id) {
         var idNumerico = Number(id);
 
@@ -304,13 +247,12 @@
         evaporadores: evaporadores,
         horarios: horarios,
         obterEvaporador: obterEvaporador,
-        obterLeituras: obterLeituras,
         obterResumo: obterResumo,
-        acompanharEvaporador1: acompanharEvaporador1,
-        atualizarSimulacoes: atualizarSimulacoes,
-        acompanharSimulacao: acompanharSimulacao,
+        capturasDasHoras: capturasDasHoras,
+        capturasVazias: capturasVazias,
+        acompanharEndereco: acompanharEndereco,
+        acompanharSensor: acompanharSensor,
         obterEstado: obterEstado,
-        obterEstadoDoDia: obterEstadoDoDia,
         mesAtual: mesAtual,
         dataHojeISO: dataHojeISO,
         adicionarDias: adicionarDias,

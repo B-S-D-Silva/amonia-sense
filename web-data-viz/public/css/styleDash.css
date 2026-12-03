@@ -900,3 +900,79 @@ body {
         flex-direction: column;
     }
 }
+
+
+/* Alertas pendentes do usuário (dashboard diário) */
+.alertas-section {
+    min-width: 0;
+    margin-bottom: 14px;
+    padding: 16px;
+    background: #fff;
+    border: 1px solid #e5ece8;
+    border-radius: 15px;
+    box-shadow: 0 8px 24px rgba(24, 55, 41, 0.06);
+}
+
+.lista-alertas {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.alerta-item {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 1px solid #e5ece8;
+    border-radius: 12px;
+}
+
+.alerta-item strong {
+    display: block;
+    font-size: 13px;
+}
+
+.alerta-item small {
+    color: #829088;
+    font-size: 11px;
+}
+
+.botao-visto {
+    padding: 6px 10px;
+    color: #16804d;
+    background: #eaf5ef;
+    border: 0;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.botao-visto:hover {
+    background: #d8efe2;
+}
+
+.botao-visto:disabled {
+    cursor: wait;
+    opacity: 0.6;
+}
+
+.alerta-vazio {
+    padding: 10px 0;
+    color: #829088;
+    font-size: 12px;
+}
+
+@media (max-width: 600px) {
+    .alerta-item {
+        grid-template-columns: 1fr auto;
+    }
+
+    .botao-visto {
+        grid-column: 1 / -1;
+    }
+}
