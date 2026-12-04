@@ -153,3 +153,25 @@ FROM Empresa JOIN Endereco ON Endereco.fkEmpresa = Empresa.idEmpresa
 JOIN Sensor ON Sensor.fkEndereco = Endereco.idEndereco
 JOIN Dado_captado ON Dado_captado.fkSensor = Sensor.idSensor
 WHERE Endereco.idEndereco = 2;
+
+-- TESTAR COM DADOS INSERIDOS. 
+
+CREATE OR REPLACE VIEW vw_alertas_sensor AS
+SELECT
+    Alerta.idAlerta,
+    Sensor.idSensor,
+    Sensor.modelo,
+    Sensor.evaporador,
+    Dado_captado.idDado,
+    Dado_captado.concentracaoAmonia AS ppmVazado,
+    Dado_captado.dataHora AS dataHoraLeitura,
+    Alerta.classificacao,
+    Alerta.dataHora AS dataHoraAlerta
+FROM Alerta
+JOIN Dado_captado
+    ON Dado_captado.idDado = Alerta.fkDado
+    AND Dado_captado.fkSensor = Alerta.fkSensor
+JOIN Sensor
+    ON Sensor.idSensor = Dado_captado.fkSensor;
+
+SELECT * FROM vw_alertas_sensor;
