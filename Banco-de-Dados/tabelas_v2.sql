@@ -129,49 +129,59 @@ INSERT IGNORE INTO Sensor VALUES
 (14, 'MQ-2', 'Sensor de Gás', '2', 4),
 (15, 'MQ-2', 'Sensor de Gás', '3', 4);
 
--- Limites de PPM: até 1 = Estável; acima de 1 até 20 = Alerta; acima de 20 = Alerta Crítico.
+-- ---------------------------------------------------------------------------
+-- VIEWS USADAS PELA API (web-data-viz/src/models)
+--
+-- As views não agrupam leituras: assim o MySQL junta a view à consulta da API e
+-- continua usando o índice (fkSensor, dataHora), mesmo com centenas de milhares de
+-- leituras por dia. Os agrupamentos (por hora, por minuto) ficam nas consultas da API,
+-- já filtradas pela unidade/sensor e pela data.
+--
+-- Limites de PPM (os mesmos de apiDataquino/src/classificacao.js e do front):
+-- até 1 = Estável; acima de 1 até 20 = Alerta; acima de 20 = Alerta Crítico.
+-- No banco, eles ficam só no CASE de vw_medidas_dashboard.
+-- ---------------------------------------------------------------------------
 
--- SELECT com todas as empresas, unidades e sensores
-SELECT Empresa.idEmpresa AS 'ID Empresa', Endereco.nome AS 'Unidade', Sensor.idSensor AS 'ID Sensor', Empresa.nomeFantasia AS 'Empresa', Endereco.UF, Sensor.evaporador AS 'Evaporador', Dado_captado.concentracaoAmonia AS 'PPM Vazado',
-CASE
-    WHEN concentracaoAmonia IS NULL THEN 'Sensor inativo'
-    WHEN concentracaoAmonia <= 1 THEN 'Estável'
-    WHEN concentracaoAmonia <= 20 THEN 'Alerta'
-    ELSE 'Alerta Crítico' END AS 'Estado'
-FROM Empresa JOIN Endereco ON Endereco.fkEmpresa = Empresa.idEmpresa
-JOIN Sensor ON Sensor.fkEndereco = Endereco.idEndereco
-JOIN Dado_captado ON Dado_captado.fkSensor = Sensor.idSensor;
+-- Cada leitura com o sensor, a unidade e o estado.
+-- KPIs: gráfico por hora e leituras recentes (medidaModel); leitura atual, sensor ativo,
+-- evaporadores ativos, em vazamento e estado geral (sensorModel).
+CREATE OR REPLACE VIEW vw_medidas_dashboard AS
+SELECT
+    d.idDado,
+    s.idSensor,
+    s.evaporador,
+    s.fkEndereco AS idEndereco,
+    d.concentracaoAmonia AS ppm,
+    d.dataHora,
+    CASE
+        WHEN d.concentracaoAmonia IS NULL THEN 'Sem leitura'
+        WHEN d.concentracaoAmonia <= 1 THEN 'Estável'
+        WHEN d.concentracaoAmonia <= 20 THEN 'Alerta'
+        ELSE 'Alerta Crítico'
+    END AS estado
+FROM Dado_captado d
+JOIN Sensor s ON s.idSensor = d.fkSensor;
 
--- Informações de vazamento apenas da unidade 2
-SELECT Empresa.nomeFantasia AS 'Empresa', Endereco.nome AS 'Unidade', Sensor.idSensor AS 'ID Sensor', Sensor.evaporador AS 'Evaporador', Dado_captado.concentracaoAmonia AS 'PPM Vazado',
-CASE
-    WHEN concentracaoAmonia IS NULL THEN 'Sensor inativo'
-    WHEN concentracaoAmonia <= 1 THEN 'Estável'
-    WHEN concentracaoAmonia <= 20 THEN 'Alerta'
-    ELSE 'Alerta Crítico' END AS 'Estado'
-FROM Empresa JOIN Endereco ON Endereco.fkEmpresa = Empresa.idEmpresa
-JOIN Sensor ON Sensor.fkEndereco = Endereco.idEndereco
-JOIN Dado_captado ON Dado_captado.fkSensor = Sensor.idSensor
-WHERE Endereco.idEndereco = 2;
+-- Só as leituras acima do limite de alerta.
+-- KPIs: dias com vazamento, duração total e maior duração (mensal); ocorrências,
+-- duração total e sensores envolvidos (relatório do dia) — relatorioModel.
+CREATE OR REPLACE VIEW vw_leituras_vazamento AS
+SELECT idDado, idSensor, evaporador, idEndereco, ppm, dataHora, estado
+FROM vw_medidas_dashboard
+WHERE estado IN ('Alerta', 'Alerta Crítico');
 
--- TESTAR COM DADOS INSERIDOS. 
-
+-- Cada alerta gravado pela API de captura, com a leitura que o disparou e a unidade.
+-- KPI: alertas pendentes do usuário (alertaModel, junto com UsuarioAlerta).
 CREATE OR REPLACE VIEW vw_alertas_sensor AS
 SELECT
-    Alerta.idAlerta,
-    Sensor.idSensor,
-    Sensor.modelo,
-    Sensor.evaporador,
-    Dado_captado.idDado,
-    Dado_captado.concentracaoAmonia AS ppmVazado,
-    Dado_captado.dataHora AS dataHoraLeitura,
-    Alerta.classificacao,
-    Alerta.dataHora AS dataHoraAlerta
-FROM Alerta
-JOIN Dado_captado
-    ON Dado_captado.idDado = Alerta.fkDado
-    AND Dado_captado.fkSensor = Alerta.fkSensor
-JOIN Sensor
-    ON Sensor.idSensor = Dado_captado.fkSensor;
-
-SELECT * FROM vw_alertas_sensor;
+    a.idAlerta,
+    a.classificacao,
+    a.dataHora,
+    s.idSensor,
+    s.evaporador,
+    s.fkEndereco AS idEndereco,
+    d.idDado,
+    d.concentracaoAmonia AS ppm
+FROM Alerta a
+JOIN Dado_captado d ON d.idDado = a.fkDado AND d.fkSensor = a.fkSensor
+JOIN Sensor s ON s.idSensor = d.fkSensor;

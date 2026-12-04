@@ -1,16 +1,14 @@
 var database = require("../database/config");
 
-// Minutos em que algum sensor da unidade teve pico acima de 1 ppm (limite de alerta),
-// entre inicio (inclusive) e fimExclusivo.
+// Minutos em que algum sensor da unidade teve leitura acima do limite de alerta,
+// entre inicio (inclusive) e fimExclusivo. O limite fica na view vw_leituras_vazamento.
 function buscarMinutosComVazamento(idEndereco, inicio, fimExclusivo) {
     return database.executar(`
-        SELECT s.idSensor, s.evaporador, DATE_FORMAT(d.dataHora, '%Y-%m-%d %H:%i') AS minuto
-        FROM Dado_captado d
-        JOIN Sensor s ON s.idSensor = d.fkSensor
-        WHERE s.fkEndereco = ? AND d.dataHora >= ? AND d.dataHora < ?
-        GROUP BY s.idSensor, s.evaporador, minuto
-        HAVING MAX(d.concentracaoAmonia) > 1
-        ORDER BY s.idSensor, minuto
+        SELECT idSensor, evaporador, DATE_FORMAT(dataHora, '%Y-%m-%d %H:%i') AS minuto
+        FROM vw_leituras_vazamento
+        WHERE idEndereco = ? AND dataHora >= ? AND dataHora < ?
+        GROUP BY idSensor, evaporador, minuto
+        ORDER BY idSensor, minuto
     `, [idEndereco, inicio, fimExclusivo]);
 }
 

@@ -4,11 +4,9 @@ var database = require("../database/config");
 function listarPorUsuario(idUsuario) {
     return database.executar(`
         SELECT a.idAlerta, a.classificacao, a.dataHora,
-               s.evaporador, d.concentracaoAmonia AS ppm
+               a.evaporador, a.ppm
         FROM UsuarioAlerta ua
-        JOIN Alerta a ON a.idAlerta = ua.fkAlerta
-        JOIN Sensor s ON s.idSensor = a.fkSensor
-        JOIN Dado_captado d ON d.idDado = a.fkDado AND d.fkSensor = a.fkSensor
+        JOIN vw_alertas_sensor a ON a.idAlerta = ua.fkAlerta
         WHERE ua.fkUsuario = ?
         ORDER BY a.dataHora DESC, a.idAlerta DESC
         LIMIT 50;
