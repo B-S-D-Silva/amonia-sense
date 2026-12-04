@@ -110,12 +110,13 @@
             return { rotulo: 'Inativo', acao: 'Sem captação de dados', chave: 'inactive' };
         }
 
-        // Limites da equipe: até 1 ppm estável; acima de 1 até 20 alerta; acima de 20 crítico.
-        if (valor <= 1) {
+        // Limites da equipe (NR-9 e NR-15): estável abaixo de 10 ppm; alerta de 10 até
+        // menos de 20; crítico a partir de 20.
+        if (valor < 10) {
             return { rotulo: 'Estável', acao: 'Manter rotina', chave: 'stable' };
         }
 
-        if (valor <= 20) {
+        if (valor < 20) {
             return { rotulo: 'Alerta', acao: 'Verificar área', chave: 'attention' };
         }
 

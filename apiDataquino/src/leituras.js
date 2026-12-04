@@ -1,7 +1,7 @@
 const { classificar, deveGerarAlerta, rotulo } = require('./classificacao');
 
 // Quantas leituras seguidas abaixo do nível atual são necessárias para o sensor "baixar" de nível.
-// Evita um alerta novo a cada oscilação em volta de um limite (ex.: 0,98 → 1,03 → 0,97 ppm).
+// Evita um alerta novo a cada oscilação em volta de um limite (ex.: 9,98 → 10,03 → 9,97 ppm).
 const LEITURAS_PARA_BAIXAR = 5;
 const NIVEL = { estavel: 0, alerta: 1, critico: 2 };
 

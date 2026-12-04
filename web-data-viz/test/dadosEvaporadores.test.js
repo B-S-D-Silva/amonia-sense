@@ -15,12 +15,13 @@ function carregar(sessao = {}) {
   return window.DadosEvaporadores;
 }
 
-test('obterEstado usa os limites da equipe (até 1, até 20, acima de 20)', () => {
+test('obterEstado usa os limites da equipe (estável < 10, alerta < 20, crítico a partir de 20)', () => {
   const { obterEstado } = carregar();
-  assert.strictEqual(obterEstado(1).chave, 'stable');
-  assert.strictEqual(obterEstado(1.01).chave, 'attention');
-  assert.strictEqual(obterEstado(20).chave, 'attention');
-  assert.strictEqual(obterEstado(20.01).chave, 'critical');
+  assert.strictEqual(obterEstado(0).chave, 'stable');
+  assert.strictEqual(obterEstado(9.99).chave, 'stable');
+  assert.strictEqual(obterEstado(10).chave, 'attention');
+  assert.strictEqual(obterEstado(19.99).chave, 'attention');
+  assert.strictEqual(obterEstado(20).chave, 'critical');
   assert.strictEqual(obterEstado(null).chave, 'inactive');
 });
 

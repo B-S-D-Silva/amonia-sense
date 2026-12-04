@@ -2,12 +2,13 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { classificar, deveGerarAlerta, rotulo } = require('../src/classificacao');
 
-test('classificar usa os limites 1 e 20 (inclusivos na faixa de baixo)', () => {
+test('classificar usa os limites 10 e 20 (inclusivos na faixa de cima)', () => {
   assert.strictEqual(classificar(0), 'estavel');
-  assert.strictEqual(classificar(1), 'estavel');
-  assert.strictEqual(classificar(1.01), 'alerta');
-  assert.strictEqual(classificar(20), 'alerta');
-  assert.strictEqual(classificar(20.01), 'critico');
+  assert.strictEqual(classificar(9.99), 'estavel');
+  assert.strictEqual(classificar(10), 'alerta');
+  assert.strictEqual(classificar(19.99), 'alerta');
+  assert.strictEqual(classificar(20), 'critico');
+  assert.strictEqual(classificar(25), 'critico');
 });
 test('deveGerarAlerta só quando o nível sobe', () => {
   assert.strictEqual(deveGerarAlerta('estavel', 'alerta'), true);

@@ -289,8 +289,8 @@
                         pointBorderColor: function (context) {
                             var valor = context.raw;
 
-                            if (valor > 20) return '#df2337';
-                            if (valor > 1) return '#d49a2a';
+                            if (valor >= 20) return '#df2337';
+                            if (valor >= 10) return '#d49a2a';
                             return '#20a36b';
                         },
                         pointBorderWidth: 2,
@@ -302,8 +302,8 @@
                             borderColor: function (context) {
                                 var valor = context.p1.parsed.y;
 
-                                if (valor > 20) return '#df2337';
-                                if (valor > 1) return '#d49a2a';
+                                if (valor >= 20) return '#df2337';
+                                if (valor >= 10) return '#d49a2a';
                                 return '#20a36b';
                             }
                         }
@@ -321,8 +321,8 @@
                         if (!area) return;
 
                         var faixas = [
-                            { inicio: 0, fim: 1, cor: 'rgba(32, 163, 107, 0.10)' },
-                            { inicio: 1, fim: 20, cor: 'rgba(228, 167, 46, 0.12)' },
+                            { inicio: 0, fim: 10, cor: 'rgba(32, 163, 107, 0.10)' },
+                            { inicio: 10, fim: 20, cor: 'rgba(228, 167, 46, 0.12)' },
                             { inicio: 20, fim: eixoY.max, cor: 'rgba(223, 35, 55, 0.12)' }
                         ];
 

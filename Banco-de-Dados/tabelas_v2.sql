@@ -141,7 +141,7 @@ INSERT IGNORE INTO Sensor VALUES
 -- já filtradas pela unidade/sensor e pela data.
 --
 -- Limites de PPM (os mesmos de apiDataquino/src/classificacao.js e do front):
--- até 1 = Estável; acima de 1 até 20 = Alerta; acima de 20 = Alerta Crítico.
+-- 0 <= Estável < 10; 10 <= Alerta < 20; a partir de 20 = Alerta Crítico (NR-9 e NR-15).
 -- No banco, eles ficam só no CASE de vw_medidas_dashboard.
 -- ---------------------------------------------------------------------------
 
@@ -158,8 +158,8 @@ SELECT
     d.dataHora,
     CASE
         WHEN d.concentracaoAmonia IS NULL THEN 'Sem leitura'
-        WHEN d.concentracaoAmonia <= 1 THEN 'Estável'
-        WHEN d.concentracaoAmonia <= 20 THEN 'Alerta'
+        WHEN d.concentracaoAmonia < 10 THEN 'Estável'
+        WHEN d.concentracaoAmonia < 20 THEN 'Alerta'
         ELSE 'Alerta Crítico'
     END AS estado
 FROM Dado_captado d

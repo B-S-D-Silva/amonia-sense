@@ -30,11 +30,11 @@ O GitHub Pages hospeda só arquivos estáticos: ele não executa a API Node.js n
 
 | Concentração | Classificação |
 | --- | --- |
-| até 1 ppm | Estável |
-| acima de 1 até 20 ppm | Alerta |
-| acima de 20 ppm | Alerta Crítico |
+| de 0 até menos de 10 ppm | Estável |
+| de 10 até menos de 20 ppm | Alerta (nível de ação, NR-9) |
+| a partir de 20 ppm | Alerta Crítico (limite de tolerância, NR-15) |
 
-Um **vazamento**, nos relatórios, é uma sequência de minutos seguidos com pico acima de 1 ppm.
+Um **vazamento**, nos relatórios, é uma sequência de minutos seguidos com leitura a partir de 10 ppm.
 
 ## Componentes do repositório
 
