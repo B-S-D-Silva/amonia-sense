@@ -27,6 +27,7 @@ async function autenticar(req, res) {
             email: usuario.email,
             idEndereco: usuario.idEndereco,
             nomeUnidade: usuario.nomeUnidade,
+            nomeEmpresa: usuario.nomeEmpresa,
             sensores: sensores
         });
     } catch (erro) {

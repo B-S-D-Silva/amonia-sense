@@ -109,6 +109,7 @@
                 sessionStorage.setItem("ID_USUARIO", usuario.id);
                 sessionStorage.setItem("ID_ENDERECO", usuario.idEndereco);
                 sessionStorage.setItem("NOME_UNIDADE", usuario.nomeUnidade);
+                sessionStorage.setItem("NOME_EMPRESA", usuario.nomeEmpresa);
                 sessionStorage.setItem("SENSORES", JSON.stringify(usuario.sensores || []));
                 window.location.assign("./dashboard/dashboard.html");
             } catch (erro) {
