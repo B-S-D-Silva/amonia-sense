@@ -5,7 +5,7 @@ var { idValido, dataValida } = require("../utils/validacao");
 var { converterHora, numeroOuNulo, statusAoVivo, montarMedidasEndereco } = require("../utils/medidas");
 
 // GET /medidas/sensor/:idSensor/:data[?tempoReal=1]
-// Devolve também os alertas gravados para o sensor no dia (vw_alertas_sensor).
+// Devolve também os vazamentos (alertas) ativos no dia, com PPM inicial e pico (vw_alertas_sensor).
 async function porSensor(req, res) {
     var idSensor = idValido(req.params.idSensor);
     var data = req.params.data;
@@ -32,7 +32,10 @@ async function porSensor(req, res) {
                 return Object.assign({}, leitura, { ppm: numeroOuNulo(leitura.ppm) });
             }),
             alertas: alertas.map(function (alerta) {
-                return Object.assign({}, alerta, { ppm: numeroOuNulo(alerta.ppm) });
+                return Object.assign({}, alerta, {
+                    ppmInicial: numeroOuNulo(alerta.ppmInicial),
+                    ppmPico: numeroOuNulo(alerta.ppmPico)
+                });
             }),
             atual: aoVivo.atual,
             ativo: aoVivo.ativo

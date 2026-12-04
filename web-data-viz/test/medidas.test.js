@@ -41,7 +41,7 @@ test('rota por sensor devolve horas, recentes em ordem cronológica e status', a
   medidaModel.buscarRecentesSensor = async () => [{ id: 2, ppm: '0.50' }, { id: 1, ppm: '0.40' }];
   sensorModel.buscarStatus = async () => [{ idSensor: 3, evaporador: '3', ultimaPpm: '0.50', ativo: 1 }];
   alertaModel.listarPorSensorDia = async (id, data) => (id === 3 && data === '2026-12-03'
-    ? [{ idAlerta: 4, classificacao: 'Alerta Crítico', horario: '09:12:40', ppm: '25.30' }]
+    ? [{ idAlerta: 4, classificacao: 'Alerta Crítico', inicio: '09:12:40', fim: null, ppmInicial: '10.40', ppmPico: '25.30' }]
     : []);
   const res = respostaFalsa();
   await controller.porSensor({ params: { idSensor: '3', data: '2026-12-03' }, query: { tempoReal: '1' } }, res);
@@ -49,7 +49,7 @@ test('rota por sensor devolve horas, recentes em ordem cronológica e status', a
   assert.deepStrictEqual(res.corpo, {
     horas: [{ hora: 9, pico: 3.1, ultima: 0.5 }],
     recentes: [{ id: 1, ppm: 0.4 }, { id: 2, ppm: 0.5 }],
-    alertas: [{ idAlerta: 4, classificacao: 'Alerta Crítico', horario: '09:12:40', ppm: 25.3 }],
+    alertas: [{ idAlerta: 4, classificacao: 'Alerta Crítico', inicio: '09:12:40', fim: null, ppmInicial: 10.4, ppmPico: 25.3 }],
     atual: 0.5, ativo: true
   });
 });

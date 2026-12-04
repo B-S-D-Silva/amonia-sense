@@ -212,12 +212,15 @@
         var pico = validas.length ? Math.max.apply(null, picos.filter(Number.isFinite)) : null;
         var captacaoInativa = capturas.ativo === false || atual === null;
         var estado = captacaoInativa ? obterEstado(null) : obterEstado(atual);
-        // Alertas gravados pela API de captura (vw_alertas_sensor): um por piora de nível do sensor.
+        // Alertas gravados pela API de captura (vw_alertas_sensor): um por vazamento, com o PPM
+        // da primeira leitura (inicial) e o maior PPM do vazamento (pico). fim = null: em andamento.
         var alertas = (capturas.alertas || []).map(function (alerta) {
             var critico = alerta.classificacao === 'Alerta Crítico';
             return {
-                valor: Number(alerta.ppm),
-                horario: alerta.horario,
+                inicio: alerta.inicio,
+                fim: alerta.fim === undefined ? null : alerta.fim,
+                ppmInicial: Number(alerta.ppmInicial),
+                ppmPico: Number(alerta.ppmPico),
                 chave: critico ? 'critical' : 'attention',
                 rotulo: critico ? 'Alerta crítico' : 'Alerta'
             };

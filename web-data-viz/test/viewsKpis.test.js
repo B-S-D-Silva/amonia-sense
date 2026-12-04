@@ -37,16 +37,21 @@ test('alertas pendentes do usuário consultam a view de alertas', async () => {
 
   assert.match(sql, /FROM UsuarioAlerta ua\s+JOIN vw_alertas_sensor a ON a\.idAlerta = ua\.fkAlerta/);
   assert.doesNotMatch(sql, /Dado_captado/);
-  assert.match(sql, /a\.idAlerta, a\.classificacao, a\.dataHora,\s+a\.evaporador, a\.ppm/);
+  assert.match(sql, /a\.ppmInicial, a\.ppmPico/);
+  assert.match(sql, /a\.dataHoraFim/);
+  assert.match(sql, /ua\.dataEnvio/);
+  assert.match(sql, /ORDER BY ua\.dataEnvio DESC/);
   assert.deepStrictEqual(params, [7]);
 });
 
-test('alertas do dia de um sensor consultam a view de alertas', async () => {
+test('alertas do dia: vazamentos ativos no dia, inclusive os que atravessam a meia-noite', async () => {
   const { sql, params } = await capturarConsulta(() => alertaModel.listarPorSensorDia(3, '2026-12-03'));
 
   assert.match(sql, /FROM vw_alertas_sensor/);
-  assert.match(sql, /WHERE idSensor = \? AND dataHora >= \? AND dataHora < DATE_ADD\(\?, INTERVAL 1 DAY\)/);
-  assert.match(sql, /DATE_FORMAT\(dataHora, '%H:%i:%s'\) AS horario/);
+  assert.match(sql, /WHERE idSensor = \? AND dataHora < DATE_ADD\(\?, INTERVAL 1 DAY\) AND \(dataHoraFim IS NULL OR dataHoraFim >= \?\)/);
+  assert.match(sql, /DATE_FORMAT\(dataHora, '%H:%i:%s'\) AS inicio/);
+  assert.match(sql, /DATE_FORMAT\(dataHoraFim, '%H:%i:%s'\) AS fim/);
+  assert.match(sql, /ppmInicial, ppmPico/);
   assert.match(sql, /ORDER BY dataHora, idAlerta/);
   assert.deepStrictEqual(params, [3, '2026-12-03', '2026-12-03']);
 });

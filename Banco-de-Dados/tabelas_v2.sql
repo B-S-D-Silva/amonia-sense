@@ -64,17 +64,29 @@ CREATE TABLE IF NOT EXISTS Dado_captado (
     CONSTRAINT fkDadoSensor FOREIGN KEY (fkSensor) REFERENCES Sensor(idSensor)
 );
 
--- Todo alerta nasce de uma leitura. O índice (fkSensor, dataHora) atende os "Alertas do dia".
+-- Um alerta por vazamento: abre na primeira leitura a partir de 10 ppm e fecha depois de
+-- 5 leituras seguidas abaixo de 10 ppm.
+--   fkDado      = leitura inicial (PPM inicial do alerta)
+--   fkDadoPico  = maior leitura do vazamento (PPM pico), atualizada a cada leitura maior
+--   dataHoraFim = fim do vazamento; NULL enquanto ele está em andamento
+--   classificacao acompanha o pico: 'Alerta' abaixo de 20 ppm, 'Alerta Crítico' a partir de 20.
+-- Índices: (fkSensor, dataHora) para os "Alertas do dia"; (fkSensor, dataHoraFim) para achar o alerta aberto.
 CREATE TABLE IF NOT EXISTS Alerta (
     idAlerta INT PRIMARY KEY AUTO_INCREMENT,
     classificacao VARCHAR(30) NOT NULL,
     CONSTRAINT chkAlerta CHECK(classificacao IN ('Alerta', 'Alerta Crítico')),
     dataHora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    dataHoraFim DATETIME NULL,
     fkDado INT NOT NULL,
+    fkDadoPico INT NOT NULL,
     fkSensor INT NOT NULL,
     INDEX idxAlertaSensorDataHora (fkSensor, dataHora),
+    INDEX idxAlertaAberto (fkSensor, dataHoraFim),
     CONSTRAINT fkDadoAlerta
     FOREIGN KEY (fkDado, fkSensor)
+    REFERENCES Dado_captado(idDado, fkSensor),
+    CONSTRAINT fkDadoPicoAlerta
+    FOREIGN KEY (fkDadoPico, fkSensor)
     REFERENCES Dado_captado(idDado, fkSensor)
 );
 
@@ -173,7 +185,7 @@ SELECT idDado, idSensor, evaporador, idEndereco, ppm, dataHora, estado
 FROM vw_medidas_dashboard
 WHERE estado IN ('Alerta', 'Alerta Crítico');
 
--- Cada alerta gravado pela API de captura, com a leitura que o disparou e a unidade.
+-- Cada alerta (um por vazamento) com o PPM inicial, o PPM pico e a unidade.
 -- KPIs: alertas do dia do evaporador (card e lista) e alertas pendentes do usuário
 -- (alertaModel, junto com UsuarioAlerta).
 CREATE OR REPLACE VIEW vw_alertas_sensor AS
@@ -181,11 +193,14 @@ SELECT
     a.idAlerta,
     a.classificacao,
     a.dataHora,
+    a.dataHoraFim,
     a.fkSensor AS idSensor,
     s.evaporador,
     s.fkEndereco AS idEndereco,
-    d.idDado,
-    d.concentracaoAmonia AS ppm
+    di.concentracaoAmonia AS ppmInicial,
+    dp.concentracaoAmonia AS ppmPico,
+    dp.dataHora AS dataHoraPico
 FROM Alerta a
-JOIN Dado_captado d ON d.idDado = a.fkDado AND d.fkSensor = a.fkSensor
-JOIN Sensor s ON s.idSensor = d.fkSensor;
+JOIN Dado_captado di ON di.idDado = a.fkDado AND di.fkSensor = a.fkSensor
+JOIN Dado_captado dp ON dp.idDado = a.fkDadoPico AND dp.fkSensor = a.fkSensor
+JOIN Sensor s ON s.idSensor = a.fkSensor;

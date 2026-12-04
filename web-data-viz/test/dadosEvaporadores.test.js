@@ -45,19 +45,19 @@ test('sensor sem captação aparece inativo mesmo com leituras antigas', () => {
   assert.strictEqual(resumo.estado.chave, 'inactive');
 });
 
-test('alertas do dia vêm da API (vw_alertas_sensor), não dos picos por hora', () => {
+test('alertas do dia vêm da API (vw_alertas_sensor), com início, fim, PPM inicial e pico', () => {
   const { obterResumo } = carregar();
-  const picos = Array(24).fill(null); picos[8] = 5; picos[9] = 25;
+  const picos = Array(24).fill(null); picos[14] = 23.1; picos[16] = 15;
   const resumo = obterResumo({ id: 3 }, '2026-12-03', {
-    leituras: picos, picos, ativo: true, atual: 25,
+    leituras: picos, picos, ativo: true, atual: 15,
     alertas: [
-      { idAlerta: 1, classificacao: 'Alerta', horario: '08:05:10', ppm: 5 },
-      { idAlerta: 2, classificacao: 'Alerta Crítico', horario: '09:12:40', ppm: 25.3 }
+      { idAlerta: 1, classificacao: 'Alerta Crítico', inicio: '14:32:10', fim: '14:35:40', ppmInicial: 10.4, ppmPico: 23.1 },
+      { idAlerta: 2, classificacao: 'Alerta', inicio: '16:02:00', fim: null, ppmInicial: 10.1, ppmPico: 15.8 }
     ]
   });
   assert.deepStrictEqual(JSON.parse(JSON.stringify(resumo.alertas)), [
-    { valor: 5, horario: '08:05:10', chave: 'attention', rotulo: 'Alerta' },
-    { valor: 25.3, horario: '09:12:40', chave: 'critical', rotulo: 'Alerta crítico' }
+    { inicio: '14:32:10', fim: '14:35:40', ppmInicial: 10.4, ppmPico: 23.1, chave: 'critical', rotulo: 'Alerta crítico' },
+    { inicio: '16:02:00', fim: null, ppmInicial: 10.1, ppmPico: 15.8, chave: 'attention', rotulo: 'Alerta' }
   ]);
 });
 

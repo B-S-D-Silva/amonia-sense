@@ -80,7 +80,7 @@
                     <small>eventos</small>
                 </div>
                 <div class="linha2"></div>
-                <small>Registrados quando o nível do sensor piora.</small>
+                <small>Um alerta por vazamento a partir de 10 ppm.</small>
             </div>
 
             <div class="card estado" data-state="critical">
@@ -165,7 +165,7 @@
                 <div class="lista-eventos" id="listaEventos" aria-live="polite"></div>
 
                 <div class="historico">
-                    Um alerta é registrado quando o sensor passa de estável para alerta ou de alerta para crítico.
+                    Cada vazamento gera um alerta com o PPM inicial e o pico; ele vira crítico se o pico chegar a 20 ppm.
                 </div>
 
             </div>
@@ -470,13 +470,16 @@
                 var titulo = document.createElement('strong');
                 titulo.textContent = alerta.rotulo;
 
+                // "14:32 – 14:35 · inicial 10,40 ppm" ou "16:02 – em andamento · inicial 10,10 ppm"
                 var periodo = document.createElement('p');
-                periodo.textContent = alerta.horario;
+                periodo.textContent = String(alerta.inicio).slice(0, 5) + ' – ' +
+                    (alerta.fim ? String(alerta.fim).slice(0, 5) : 'em andamento') +
+                    ' · inicial ' + DadosEvaporadores.formatarPpm(alerta.ppmInicial) + ' ppm';
 
                 informacoes.append(titulo, periodo);
 
                 var valor = document.createElement('b');
-                valor.textContent = DadosEvaporadores.formatarPpm(alerta.valor) + ' ppm';
+                valor.textContent = 'pico ' + DadosEvaporadores.formatarPpm(alerta.ppmPico) + ' ppm';
 
                 item.append(informacoes, valor);
                 listaEventos.appendChild(item);
