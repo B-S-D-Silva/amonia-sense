@@ -44,6 +44,28 @@ test('sensor sem captação aparece inativo mesmo com leituras antigas', () => {
   assert.strictEqual(resumo.estado.chave, 'inactive');
 });
 
+test('alertas do dia vêm da API (vw_alertas_sensor), não dos picos por hora', () => {
+  const { obterResumo } = carregar();
+  const picos = Array(24).fill(null); picos[8] = 5; picos[9] = 25;
+  const resumo = obterResumo({ id: 3 }, '2026-12-03', {
+    leituras: picos, picos, ativo: true, atual: 25,
+    alertas: [
+      { idAlerta: 1, classificacao: 'Alerta', horario: '08:05:10', ppm: 5 },
+      { idAlerta: 2, classificacao: 'Alerta Crítico', horario: '09:12:40', ppm: 25.3 }
+    ]
+  });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(resumo.alertas)), [
+    { valor: 5, horario: '08:05:10', chave: 'attention', rotulo: 'Alerta' },
+    { valor: 25.3, horario: '09:12:40', chave: 'critical', rotulo: 'Alerta crítico' }
+  ]);
+});
+
+test('sem alertas da API, a lista do dia fica vazia mesmo com picos altos', () => {
+  const { obterResumo } = carregar();
+  const picos = Array(24).fill(null); picos[9] = 25;
+  assert.strictEqual(obterResumo({ id: 3 }, '2026-12-03', { leituras: picos, picos, ativo: true, atual: 25 }).alertas.length, 0);
+});
+
 test('capturasDaHora converte a resposta da API em vetores de 24 horas', () => {
   const { capturasDasHoras } = carregar();
   const r = capturasDasHoras([{ hora: 9, pico: 3.1, ultima: 0.5 }]);

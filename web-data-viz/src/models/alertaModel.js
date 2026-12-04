@@ -13,6 +13,16 @@ function listarPorUsuario(idUsuario) {
     `, [idUsuario]);
 }
 
+// Alertas gravados para um sensor em um dia, em ordem cronológica ("Alertas do dia" do evaporador).
+function listarPorSensorDia(idSensor, data) {
+    return database.executar(`
+        SELECT idAlerta, classificacao, DATE_FORMAT(dataHora, '%H:%i:%s') AS horario, ppm
+        FROM vw_alertas_sensor
+        WHERE idSensor = ? AND dataHora >= ? AND dataHora < DATE_ADD(?, INTERVAL 1 DAY)
+        ORDER BY dataHora, idAlerta;
+    `, [idSensor, data, data]);
+}
+
 // "Marcar como visto": tira o alerta da lista de pendentes do usuário.
 // O alerta continua gravado em Alerta para os relatórios.
 function marcarVisualizado(idAlerta, idUsuario) {
@@ -24,5 +34,6 @@ function marcarVisualizado(idAlerta, idUsuario) {
 
 module.exports = {
     listarPorUsuario,
+    listarPorSensorDia,
     marcarVisualizado
 };

@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS Login (
     idLogin INT PRIMARY KEY AUTO_INCREMENT,
     email VARCHAR(100) NOT NULL UNIQUE,
     senha VARCHAR(60) NOT NULL,
-    fkUsuario INT,
+    fkUsuario INT NOT NULL,
     CONSTRAINT fkUsuarioLogin FOREIGN KEY (fkUsuario) REFERENCES Usuario(idUsuario)
 );
 
@@ -48,28 +48,31 @@ CREATE TABLE IF NOT EXISTS Sensor (
     modelo VARCHAR(45) NOT NULL,
     tipo VARCHAR(45),
     evaporador VARCHAR(50),
-    fkEndereco INT,
+    fkEndereco INT NOT NULL,
     CONSTRAINT fkEnderecoSensor FOREIGN KEY (fkEndereco) REFERENCES Endereco(idEndereco)
 );
 
 -- O índice (fkSensor, dataHora) acelera as consultas por sensor e por dia.
+-- Todas as datas são DATETIME: gravadas e lidas no horário do servidor, sem conversão de fuso.
 CREATE TABLE IF NOT EXISTS Dado_captado (
     idDado INT AUTO_INCREMENT,
     fkSensor INT,
     CONSTRAINT pkComposta PRIMARY KEY (idDado, fkSensor),
     concentracaoAmonia DECIMAL(10,2),
-    dataHora TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    dataHora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idxSensorDataHora (fkSensor, dataHora),
     CONSTRAINT fkDadoSensor FOREIGN KEY (fkSensor) REFERENCES Sensor(idSensor)
 );
 
+-- Todo alerta nasce de uma leitura. O índice (fkSensor, dataHora) atende os "Alertas do dia".
 CREATE TABLE IF NOT EXISTS Alerta (
     idAlerta INT PRIMARY KEY AUTO_INCREMENT,
     classificacao VARCHAR(30) NOT NULL,
     CONSTRAINT chkAlerta CHECK(classificacao IN ('Alerta', 'Alerta Crítico')),
-    dataHora DATETIME DEFAULT CURRENT_TIMESTAMP,
-    fkDado INT,
-    fkSensor INT,
+    dataHora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fkDado INT NOT NULL,
+    fkSensor INT NOT NULL,
+    INDEX idxAlertaSensorDataHora (fkSensor, dataHora),
     CONSTRAINT fkDadoAlerta
     FOREIGN KEY (fkDado, fkSensor)
     REFERENCES Dado_captado(idDado, fkSensor)
@@ -79,7 +82,7 @@ CREATE TABLE IF NOT EXISTS Alerta (
 CREATE TABLE IF NOT EXISTS UsuarioAlerta (
     fkUsuario INT,
     fkAlerta INT,
-    dataEnvio DATETIME DEFAULT CURRENT_TIMESTAMP,
+    dataEnvio DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (fkUsuario, fkAlerta),
     CONSTRAINT fkUsuarioAlerta
     FOREIGN KEY (fkUsuario) REFERENCES Usuario(idUsuario),
@@ -171,13 +174,14 @@ FROM vw_medidas_dashboard
 WHERE estado IN ('Alerta', 'Alerta Crítico');
 
 -- Cada alerta gravado pela API de captura, com a leitura que o disparou e a unidade.
--- KPI: alertas pendentes do usuário (alertaModel, junto com UsuarioAlerta).
+-- KPIs: alertas do dia do evaporador (card e lista) e alertas pendentes do usuário
+-- (alertaModel, junto com UsuarioAlerta).
 CREATE OR REPLACE VIEW vw_alertas_sensor AS
 SELECT
     a.idAlerta,
     a.classificacao,
     a.dataHora,
-    s.idSensor,
+    a.fkSensor AS idSensor,
     s.evaporador,
     s.fkEndereco AS idEndereco,
     d.idDado,

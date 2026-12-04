@@ -40,3 +40,13 @@ test('alertas pendentes do usuário consultam a view de alertas', async () => {
   assert.match(sql, /a\.idAlerta, a\.classificacao, a\.dataHora,\s+a\.evaporador, a\.ppm/);
   assert.deepStrictEqual(params, [7]);
 });
+
+test('alertas do dia de um sensor consultam a view de alertas', async () => {
+  const { sql, params } = await capturarConsulta(() => alertaModel.listarPorSensorDia(3, '2026-12-03'));
+
+  assert.match(sql, /FROM vw_alertas_sensor/);
+  assert.match(sql, /WHERE idSensor = \? AND dataHora >= \? AND dataHora < DATE_ADD\(\?, INTERVAL 1 DAY\)/);
+  assert.match(sql, /DATE_FORMAT\(dataHora, '%H:%i:%s'\) AS horario/);
+  assert.match(sql, /ORDER BY dataHora, idAlerta/);
+  assert.deepStrictEqual(params, [3, '2026-12-03', '2026-12-03']);
+});
