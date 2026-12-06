@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS Login (
     idLogin INT PRIMARY KEY AUTO_INCREMENT,
     email VARCHAR(100) NOT NULL UNIQUE,
     senha VARCHAR(60) NOT NULL,
-    fkUsuario INT NOT NULL,
+    fkUsuario INT NOT NULL UNIQUE,
     CONSTRAINT fkUsuarioLogin FOREIGN KEY (fkUsuario) REFERENCES Usuario(idUsuario)
 );
 
