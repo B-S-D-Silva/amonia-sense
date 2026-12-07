@@ -17,20 +17,24 @@ test('consultas de medidas do dashboard usam a view de leituras', async () => {
   try {
     await medidaModel.buscarHorasSensor(1, '2026-12-04');
     await medidaModel.buscarRecentesSensor(1, '2026-12-04');
+    await medidaModel.buscarUltimasSensor(1);
     await medidaModel.buscarHorasEndereco(1, '2026-12-04');
 
-    assert.strictEqual(consultas.length, 3);
-    consultas.forEach((sql) => {
+    assert.strictEqual(consultas.length, 4);
+    [consultas[0], consultas[1], consultas[2], consultas[3]].forEach((sql) => {
       assert.match(sql, /vw_medidas_dashboard/);
       assert.doesNotMatch(sql, /FROM\s+Dado_captado/i);
     });
     assert.match(consultas[0], /MAX\(ppm\) AS pico/);
     assert.match(consultas[0], /ORDER BY leitura\.dataHora DESC, leitura\.idDado DESC/);
-    assert.match(consultas[2], /MAX\(ppm\) AS pico/);
-    assert.match(consultas[2], /ORDER BY leitura\.dataHora DESC, leitura\.idDado DESC/);
+    assert.match(consultas[2], /ORDER BY dataHora DESC, idDado DESC\s+LIMIT 60/);
+    assert.doesNotMatch(consultas[2], /dataHora\s*>=/);
+    assert.match(consultas[3], /MAX\(ppm\) AS pico/);
+    assert.match(consultas[3], /ORDER BY leitura\.dataHora DESC, leitura\.idDado DESC/);
     assert.deepStrictEqual(valores, [
       [1, '2026-12-04', '2026-12-04', 1, '2026-12-04', '2026-12-04'],
       [1, '2026-12-04', '2026-12-04'],
+      [1],
       ['2026-12-04', '2026-12-04', 1, '2026-12-04', '2026-12-04']
     ]);
   } finally {

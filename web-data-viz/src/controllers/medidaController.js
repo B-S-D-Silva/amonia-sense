@@ -16,7 +16,7 @@ async function porSensor(req, res) {
     try {
         var horas = await medidaModel.buscarHorasSensor(idSensor, data);
         var recentes = req.query.tempoReal === "1"
-            ? await medidaModel.buscarRecentesSensor(idSensor, data)
+            ? await medidaModel.buscarUltimasSensor(idSensor)
             : [];
         var alertas = await alertaModel.listarPorSensorDia(idSensor, data);
         var status = await sensorModel.buscarStatus(idSensor);

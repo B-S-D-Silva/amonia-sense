@@ -38,7 +38,10 @@ test('rota por sensor rejeita id ou data inválidos', async () => {
 
 test('rota por sensor devolve horas, recentes em ordem cronológica e status', async () => {
   medidaModel.buscarHorasSensor = async () => [{ hora: 9, pico: '3.10', ultima: '0.50' }];
-  medidaModel.buscarRecentesSensor = async () => [{ id: 2, ppm: '0.50' }, { id: 1, ppm: '0.40' }];
+  medidaModel.buscarUltimasSensor = async (id) => {
+    assert.strictEqual(id, 3);
+    return [{ id: 2, ppm: '0.50' }, { id: 1, ppm: '0.40' }];
+  };
   sensorModel.buscarStatus = async () => [{ idSensor: 3, evaporador: '3', ultimaPpm: '0.50', ativo: 1 }];
   alertaModel.listarPorSensorDia = async (id, data) => (id === 3 && data === '2026-12-03'
     ? [{ idAlerta: 4, classificacao: 'Alerta Crítico', inicio: '09:12:40', fim: null, ppmInicial: '10.40', ppmPico: '25.30' }]

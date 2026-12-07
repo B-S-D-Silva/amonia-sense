@@ -41,6 +41,20 @@ function buscarRecentesSensor(idSensor, data) {
     `, [idSensor, data, data]);
 }
 
+// Últimas 60 leituras do sensor, independente da data do computador do usuário.
+function buscarUltimasSensor(idSensor) {
+    return database.executar(`
+        SELECT idDado AS id,
+               DATE_FORMAT(dataHora, '%H:%i:%s') AS horario,
+               UNIX_TIMESTAMP(dataHora) * 1000 AS timestamp,
+               ppm
+        FROM vw_medidas_dashboard
+        WHERE idSensor = ? AND ppm IS NOT NULL
+        ORDER BY dataHora DESC, idDado DESC
+        LIMIT 60
+    `, [idSensor]);
+}
+
 // Mesma lógica de buscarHorasSensor, para todos os sensores de uma unidade.
 function buscarHorasEndereco(idEndereco, data) {
     return database.executar(`
@@ -67,5 +81,6 @@ function buscarHorasEndereco(idEndereco, data) {
 module.exports = {
     buscarHorasSensor,
     buscarRecentesSensor,
+    buscarUltimasSensor,
     buscarHorasEndereco
 };
