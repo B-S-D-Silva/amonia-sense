@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS Login (
     idLogin INT PRIMARY KEY AUTO_INCREMENT,
     email VARCHAR(100) NOT NULL UNIQUE,
     senha VARCHAR(60) NOT NULL,
-    fkUsuario INT,
+    fkUsuario INT NOT NULL UNIQUE,
     CONSTRAINT fkUsuarioLogin FOREIGN KEY (fkUsuario) REFERENCES Usuario(idUsuario)
 );
 
@@ -48,30 +48,45 @@ CREATE TABLE IF NOT EXISTS Sensor (
     modelo VARCHAR(45) NOT NULL,
     tipo VARCHAR(45),
     evaporador VARCHAR(50),
-    fkEndereco INT,
+    fkEndereco INT NOT NULL,
     CONSTRAINT fkEnderecoSensor FOREIGN KEY (fkEndereco) REFERENCES Endereco(idEndereco)
 );
 
 -- O índice (fkSensor, dataHora) acelera as consultas por sensor e por dia.
+-- Todas as datas são DATETIME: gravadas e lidas no horário do servidor, sem conversão de fuso.
 CREATE TABLE IF NOT EXISTS Dado_captado (
     idDado INT AUTO_INCREMENT,
     fkSensor INT,
     CONSTRAINT pkComposta PRIMARY KEY (idDado, fkSensor),
     concentracaoAmonia DECIMAL(10,2),
-    dataHora TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    dataHora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idxSensorDataHora (fkSensor, dataHora),
     CONSTRAINT fkDadoSensor FOREIGN KEY (fkSensor) REFERENCES Sensor(idSensor)
 );
 
+-- Um alerta por vazamento: abre na primeira leitura a partir de 10 ppm e fecha depois de
+-- 5 leituras seguidas abaixo de 10 ppm.
+--   fkDado      = leitura inicial (PPM inicial do alerta)
+--   fkDadoPico  = maior leitura do vazamento (PPM pico), atualizada a cada leitura maior
+--   dataHoraFim = fim do vazamento; NULL enquanto ele está em andamento
+--   classificacao acompanha o pico: 'Alerta' abaixo de 20 ppm, 'Alerta Crítico' a partir de 20.
+-- Índices: (fkSensor, dataHora) para os "Alertas do dia"; (fkSensor, dataHoraFim) para achar o alerta aberto.
 CREATE TABLE IF NOT EXISTS Alerta (
     idAlerta INT PRIMARY KEY AUTO_INCREMENT,
     classificacao VARCHAR(30) NOT NULL,
     CONSTRAINT chkAlerta CHECK(classificacao IN ('Alerta', 'Alerta Crítico')),
-    dataHora DATETIME DEFAULT CURRENT_TIMESTAMP,
-    fkDado INT,
-    fkSensor INT,
+    dataHora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    dataHoraFim DATETIME NULL,
+    fkDado INT NOT NULL,
+    fkDadoPico INT NOT NULL,
+    fkSensor INT NOT NULL,
+    INDEX idxAlertaSensorDataHora (fkSensor, dataHora),
+    INDEX idxAlertaAberto (fkSensor, dataHoraFim),
     CONSTRAINT fkDadoAlerta
     FOREIGN KEY (fkDado, fkSensor)
+    REFERENCES Dado_captado(idDado, fkSensor),
+    CONSTRAINT fkDadoPicoAlerta
+    FOREIGN KEY (fkDadoPico, fkSensor)
     REFERENCES Dado_captado(idDado, fkSensor)
 );
 
@@ -79,7 +94,7 @@ CREATE TABLE IF NOT EXISTS Alerta (
 CREATE TABLE IF NOT EXISTS UsuarioAlerta (
     fkUsuario INT,
     fkAlerta INT,
-    dataEnvio DATETIME DEFAULT CURRENT_TIMESTAMP,
+    dataEnvio DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (fkUsuario, fkAlerta),
     CONSTRAINT fkUsuarioAlerta
     FOREIGN KEY (fkUsuario) REFERENCES Usuario(idUsuario),
@@ -129,49 +144,63 @@ INSERT IGNORE INTO Sensor VALUES
 (14, 'MQ-2', 'Sensor de Gás', '2', 4),
 (15, 'MQ-2', 'Sensor de Gás', '3', 4);
 
--- Limites de PPM: até 1 = Estável; acima de 1 até 20 = Alerta; acima de 20 = Alerta Crítico.
+-- ---------------------------------------------------------------------------
+-- VIEWS USADAS PELA API (web-data-viz/src/models)
+--
+-- As views não agrupam leituras: assim o MySQL junta a view à consulta da API e
+-- continua usando o índice (fkSensor, dataHora), mesmo com centenas de milhares de
+-- leituras por dia. Os agrupamentos (por hora, por minuto) ficam nas consultas da API,
+-- já filtradas pela unidade/sensor e pela data.
+--
+-- Limites de PPM (os mesmos de apiDataquino/src/classificacao.js e do front):
+-- 0 <= Estável < 10; 10 <= Alerta < 20; a partir de 20 = Alerta Crítico (NR-9 e NR-15).
+-- No banco, eles ficam só no CASE de vw_medidas_dashboard.
+-- ---------------------------------------------------------------------------
 
--- SELECT com todas as empresas, unidades e sensores
-SELECT Empresa.idEmpresa AS 'ID Empresa', Endereco.nome AS 'Unidade', Sensor.idSensor AS 'ID Sensor', Empresa.nomeFantasia AS 'Empresa', Endereco.UF, Sensor.evaporador AS 'Evaporador', Dado_captado.concentracaoAmonia AS 'PPM Vazado',
-CASE
-    WHEN concentracaoAmonia IS NULL THEN 'Sensor inativo'
-    WHEN concentracaoAmonia <= 1 THEN 'Estável'
-    WHEN concentracaoAmonia <= 20 THEN 'Alerta'
-    ELSE 'Alerta Crítico' END AS 'Estado'
-FROM Empresa JOIN Endereco ON Endereco.fkEmpresa = Empresa.idEmpresa
-JOIN Sensor ON Sensor.fkEndereco = Endereco.idEndereco
-JOIN Dado_captado ON Dado_captado.fkSensor = Sensor.idSensor;
+-- Cada leitura com o sensor, a unidade e o estado.
+-- KPIs: gráfico por hora e leituras recentes (medidaModel); leitura atual, sensor ativo,
+-- evaporadores ativos, em vazamento e estado geral (sensorModel).
+CREATE OR REPLACE VIEW vw_medidas_dashboard AS
+SELECT
+    d.idDado,
+    s.idSensor,
+    s.evaporador,
+    s.fkEndereco AS idEndereco,
+    d.concentracaoAmonia AS ppm,
+    d.dataHora,
+    CASE
+        WHEN d.concentracaoAmonia IS NULL THEN 'Sem leitura'
+        WHEN d.concentracaoAmonia < 10 THEN 'Estável'
+        WHEN d.concentracaoAmonia < 20 THEN 'Alerta'
+        ELSE 'Alerta Crítico'
+    END AS estado
+FROM Dado_captado d
+JOIN Sensor s ON s.idSensor = d.fkSensor;
 
--- Informações de vazamento apenas da unidade 2
-SELECT Empresa.nomeFantasia AS 'Empresa', Endereco.nome AS 'Unidade', Sensor.idSensor AS 'ID Sensor', Sensor.evaporador AS 'Evaporador', Dado_captado.concentracaoAmonia AS 'PPM Vazado',
-CASE
-    WHEN concentracaoAmonia IS NULL THEN 'Sensor inativo'
-    WHEN concentracaoAmonia <= 1 THEN 'Estável'
-    WHEN concentracaoAmonia <= 20 THEN 'Alerta'
-    ELSE 'Alerta Crítico' END AS 'Estado'
-FROM Empresa JOIN Endereco ON Endereco.fkEmpresa = Empresa.idEmpresa
-JOIN Sensor ON Sensor.fkEndereco = Endereco.idEndereco
-JOIN Dado_captado ON Dado_captado.fkSensor = Sensor.idSensor
-WHERE Endereco.idEndereco = 2;
+-- Só as leituras acima do limite de alerta.
+-- KPIs: dias com vazamento, duração total e maior duração (mensal); ocorrências,
+-- duração total e sensores envolvidos (relatório do dia) — relatorioModel.
+CREATE OR REPLACE VIEW vw_leituras_vazamento AS
+SELECT idDado, idSensor, evaporador, idEndereco, ppm, dataHora, estado
+FROM vw_medidas_dashboard
+WHERE estado IN ('Alerta', 'Alerta Crítico');
 
--- TESTAR COM DADOS INSERIDOS. 
-
+-- Cada alerta (um por vazamento) com o PPM inicial, o PPM pico e a unidade.
+-- KPIs: alertas do dia do evaporador (card e lista) e alertas pendentes do usuário
+-- (alertaModel, junto com UsuarioAlerta).
 CREATE OR REPLACE VIEW vw_alertas_sensor AS
 SELECT
-    Alerta.idAlerta,
-    Sensor.idSensor,
-    Sensor.modelo,
-    Sensor.evaporador,
-    Dado_captado.idDado,
-    Dado_captado.concentracaoAmonia AS ppmVazado,
-    Dado_captado.dataHora AS dataHoraLeitura,
-    Alerta.classificacao,
-    Alerta.dataHora AS dataHoraAlerta
-FROM Alerta
-JOIN Dado_captado
-    ON Dado_captado.idDado = Alerta.fkDado
-    AND Dado_captado.fkSensor = Alerta.fkSensor
-JOIN Sensor
-    ON Sensor.idSensor = Dado_captado.fkSensor;
-
-SELECT * FROM vw_alertas_sensor;
+    a.idAlerta,
+    a.classificacao,
+    a.dataHora,
+    a.dataHoraFim,
+    a.fkSensor AS idSensor,
+    s.evaporador,
+    s.fkEndereco AS idEndereco,
+    di.concentracaoAmonia AS ppmInicial,
+    dp.concentracaoAmonia AS ppmPico,
+    dp.dataHora AS dataHoraPico
+FROM Alerta a
+JOIN Dado_captado di ON di.idDado = a.fkDado AND di.fkSensor = a.fkSensor
+JOIN Dado_captado dp ON dp.idDado = a.fkDadoPico AND dp.fkSensor = a.fkSensor
+JOIN Sensor s ON s.idSensor = a.fkSensor;

@@ -22,7 +22,7 @@ O GitHub Pages hospeda só arquivos estáticos: ele não executa a API Node.js n
 - **Leitura de gás:** o sensor conectado ao Arduino (sensor 1) envia leituras pela serial, que são gravadas no banco.
 - **Simulador:** os demais sensores recebem leituras simuladas, gravadas no banco a cada 2 segundos, para demonstrar várias unidades e evaporadores com um único Arduino.
 - **Unidades e código de acesso:** cada empresa tem unidades (endereços). No cadastro, o usuário escolhe a empresa, a unidade e informa o código de acesso daquela unidade; depois do login ele vê apenas a sua unidade.
-- **Alertas:** quando a leitura de um sensor piora de faixa, a API grava um alerta e o entrega a todos os usuários da unidade. No dashboard, o usuário pode marcar o alerta como visto.
+- **Alertas:** cada vazamento gera um alerta, aberto na primeira leitura a partir de 10 ppm e entregue a todos os usuários da unidade. O alerta guarda o PPM inicial e o PPM pico, atualizado a cada leitura maior; quando o pico chega a 20 ppm, o alerta vira crítico e volta para os pendentes de todos. Ele termina depois de 5 leituras seguidas abaixo de 10 ppm, ou quando o sensor fica mais de 60 s sem enviar leituras. No dashboard, o usuário pode marcar o alerta como visto.
 - **Dashboards e relatórios:** visão diária por evaporador, leituras em tempo real, relatório mensal e relatório de vazamentos do dia, todos calculados a partir do banco.
 - **Simulador financeiro:** estimativas de perdas por paralisação, custo de implementação de sensores e passivo trabalhista.
 
@@ -30,11 +30,11 @@ O GitHub Pages hospeda só arquivos estáticos: ele não executa a API Node.js n
 
 | Concentração | Classificação |
 | --- | --- |
-| até 1 ppm | Estável |
-| acima de 1 até 20 ppm | Alerta |
-| acima de 20 ppm | Alerta Crítico |
+| de 0 até menos de 10 ppm | Estável |
+| de 10 até menos de 20 ppm | Alerta (nível de ação, NR-9) |
+| a partir de 20 ppm | Alerta Crítico (limite de tolerância, NR-15) |
 
-Um **vazamento**, nos relatórios, é uma sequência de minutos seguidos com pico acima de 1 ppm.
+Um **vazamento**, nos relatórios, é uma sequência de minutos seguidos com leitura a partir de 10 ppm.
 
 ## Componentes do repositório
 

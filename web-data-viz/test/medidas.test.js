@@ -4,6 +4,7 @@ const { respostaFalsa } = require('../apoio-testes/respostaFalsa');
 const { statusAoVivo, montarMedidasEndereco } = require('../src/utils/medidas');
 const sensorModel = require('../src/models/sensorModel');
 const medidaModel = require('../src/models/medidaModel');
+const alertaModel = require('../src/models/alertaModel');
 const controller = require('../src/controllers/medidaController');
 
 test('statusAoVivo converte o DECIMAL e só mostra ppm se o sensor estiver ativo', () => {
@@ -37,14 +38,21 @@ test('rota por sensor rejeita id ou data inválidos', async () => {
 
 test('rota por sensor devolve horas, recentes em ordem cronológica e status', async () => {
   medidaModel.buscarHorasSensor = async () => [{ hora: 9, pico: '3.10', ultima: '0.50' }];
-  medidaModel.buscarRecentesSensor = async () => [{ id: 2, ppm: '0.50' }, { id: 1, ppm: '0.40' }];
+  medidaModel.buscarUltimasSensor = async (id) => {
+    assert.strictEqual(id, 3);
+    return [{ id: 2, ppm: '0.50' }, { id: 1, ppm: '0.40' }];
+  };
   sensorModel.buscarStatus = async () => [{ idSensor: 3, evaporador: '3', ultimaPpm: '0.50', ativo: 1 }];
+  alertaModel.listarPorSensorDia = async (id, data) => (id === 3 && data === '2026-12-03'
+    ? [{ idAlerta: 4, classificacao: 'Alerta Crítico', inicio: '09:12:40', fim: null, ppmInicial: '10.40', ppmPico: '25.30' }]
+    : []);
   const res = respostaFalsa();
   await controller.porSensor({ params: { idSensor: '3', data: '2026-12-03' }, query: { tempoReal: '1' } }, res);
   assert.strictEqual(res.statusCode, 200);
   assert.deepStrictEqual(res.corpo, {
     horas: [{ hora: 9, pico: 3.1, ultima: 0.5 }],
     recentes: [{ id: 1, ppm: 0.4 }, { id: 2, ppm: 0.5 }],
+    alertas: [{ idAlerta: 4, classificacao: 'Alerta Crítico', inicio: '09:12:40', fim: null, ppmInicial: 10.4, ppmPico: 25.3 }],
     atual: 0.5, ativo: true
   });
 });
@@ -52,7 +60,8 @@ test('rota por sensor devolve horas, recentes em ordem cronológica e status', a
 test('rota por sensor sem tempoReal devolve recentes vazio', async () => {
   medidaModel.buscarHorasSensor = async () => [];
   sensorModel.buscarStatus = async () => [{ idSensor: 3, evaporador: '3', ultimaPpm: null, ativo: null }];
+  alertaModel.listarPorSensorDia = async () => [];
   const res = respostaFalsa();
   await controller.porSensor({ params: { idSensor: '3', data: '2026-12-03' }, query: {} }, res);
-  assert.deepStrictEqual(res.corpo, { horas: [], recentes: [], atual: null, ativo: false });
+  assert.deepStrictEqual(res.corpo, { horas: [], recentes: [], alertas: [], atual: null, ativo: false });
 });

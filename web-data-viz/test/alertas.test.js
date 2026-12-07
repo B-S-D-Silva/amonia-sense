@@ -4,18 +4,31 @@ const { respostaFalsa } = require('../apoio-testes/respostaFalsa');
 const alertaModel = require('../src/models/alertaModel');
 const controller = require('../src/controllers/alertaController');
 
-test('lista os alertas pendentes com a descrição montada', async () => {
-  const quando = new Date('2026-12-03T10:00:00');
+test('lista os alertas pendentes com PPM inicial, pico e vazamento em andamento', async () => {
+  const aberto = new Date('2026-12-03T10:00:00');
+  const enviado = new Date('2026-12-03T10:02:00');
   alertaModel.listarPorUsuario = async (id) => (id === 1
-    ? [{ idAlerta: 5, classificacao: 'Alerta', dataHora: quando, evaporador: '3', ppm: '4.52' }]
+    ? [{ idAlerta: 5, classificacao: 'Alerta Crítico', dataHora: aberto, dataHoraFim: null, dataEnvio: enviado,
+         evaporador: '3', ppmInicial: '10.40', ppmPico: '23.10' }]
     : []);
   const res = respostaFalsa();
   await controller.listarPorUsuario({ params: { idUsuario: '1' } }, res);
   assert.strictEqual(res.statusCode, 200);
   assert.deepStrictEqual(res.corpo, [{
-    idAlerta: 5, classificacao: 'Alerta', dataHora: quando, evaporador: '3', ppm: 4.52,
-    descricao: 'Evaporador 3 · 4,52 ppm'
+    idAlerta: 5, classificacao: 'Alerta Crítico', dataHora: aberto, dataHoraFim: null, dataEnvio: enviado,
+    evaporador: '3', ppmInicial: 10.4, ppmPico: 23.1, emAndamento: true,
+    descricao: 'Evaporador 3 · inicial 10,40 ppm · pico 23,10 ppm · em andamento'
   }]);
+});
+
+test('alerta de vazamento encerrado não diz "em andamento"', async () => {
+  const fim = new Date('2026-12-03T10:05:00');
+  alertaModel.listarPorUsuario = async () => [{ idAlerta: 6, classificacao: 'Alerta', dataHora: fim, dataHoraFim: fim,
+    dataEnvio: fim, evaporador: '2', ppmInicial: '11.00', ppmPico: '15.75' }];
+  const res = respostaFalsa();
+  await controller.listarPorUsuario({ params: { idUsuario: '1' } }, res);
+  assert.strictEqual(res.corpo[0].emAndamento, false);
+  assert.strictEqual(res.corpo[0].descricao, 'Evaporador 2 · inicial 11,00 ppm · pico 15,75 ppm');
 });
 
 test('marcar como visto remove o alerta do usuário (204)', async () => {

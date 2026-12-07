@@ -15,12 +15,13 @@ function carregar(sessao = {}) {
   return window.DadosEvaporadores;
 }
 
-test('obterEstado usa os limites da equipe (até 1, até 20, acima de 20)', () => {
+test('obterEstado usa os limites da equipe (estável < 10, alerta < 20, crítico a partir de 20)', () => {
   const { obterEstado } = carregar();
-  assert.strictEqual(obterEstado(1).chave, 'stable');
-  assert.strictEqual(obterEstado(1.01).chave, 'attention');
-  assert.strictEqual(obterEstado(20).chave, 'attention');
-  assert.strictEqual(obterEstado(20.01).chave, 'critical');
+  assert.strictEqual(obterEstado(0).chave, 'stable');
+  assert.strictEqual(obterEstado(9.99).chave, 'stable');
+  assert.strictEqual(obterEstado(10).chave, 'attention');
+  assert.strictEqual(obterEstado(19.99).chave, 'attention');
+  assert.strictEqual(obterEstado(20).chave, 'critical');
   assert.strictEqual(obterEstado(null).chave, 'inactive');
 });
 
@@ -42,6 +43,28 @@ test('sensor sem captação aparece inativo mesmo com leituras antigas', () => {
   const leituras = Array(24).fill(null); leituras[3] = 5;
   const resumo = obterResumo({ id: 9 }, '2026-12-03', { leituras, picos: leituras, ativo: false, atual: 5 });
   assert.strictEqual(resumo.estado.chave, 'inactive');
+});
+
+test('alertas do dia vêm da API (vw_alertas_sensor), com início, fim, PPM inicial e pico', () => {
+  const { obterResumo } = carregar();
+  const picos = Array(24).fill(null); picos[14] = 23.1; picos[16] = 15;
+  const resumo = obterResumo({ id: 3 }, '2026-12-03', {
+    leituras: picos, picos, ativo: true, atual: 15,
+    alertas: [
+      { idAlerta: 1, classificacao: 'Alerta Crítico', inicio: '14:32:10', fim: '14:35:40', ppmInicial: 10.4, ppmPico: 23.1 },
+      { idAlerta: 2, classificacao: 'Alerta', inicio: '16:02:00', fim: null, ppmInicial: 10.1, ppmPico: 15.8 }
+    ]
+  });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(resumo.alertas)), [
+    { inicio: '14:32:10', fim: '14:35:40', ppmInicial: 10.4, ppmPico: 23.1, chave: 'critical', rotulo: 'Alerta crítico' },
+    { inicio: '16:02:00', fim: null, ppmInicial: 10.1, ppmPico: 15.8, chave: 'attention', rotulo: 'Alerta' }
+  ]);
+});
+
+test('sem alertas da API, a lista do dia fica vazia mesmo com picos altos', () => {
+  const { obterResumo } = carregar();
+  const picos = Array(24).fill(null); picos[9] = 25;
+  assert.strictEqual(obterResumo({ id: 3 }, '2026-12-03', { leituras: picos, picos, ativo: true, atual: 25 }).alertas.length, 0);
 });
 
 test('capturasDaHora converte a resposta da API em vetores de 24 horas', () => {

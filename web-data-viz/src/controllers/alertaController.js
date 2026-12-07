@@ -1,9 +1,15 @@
 var alertaModel = require("../models/alertaModel");
 var { idValido } = require("../utils/validacao");
 
-function descreverAlerta(evaporador, ppm) {
-    return "Evaporador " + evaporador + " · " +
-        ppm.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ppm";
+function formatarPpm(ppm) {
+    return ppm.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " ppm";
+}
+
+function descreverAlerta(evaporador, ppmInicial, ppmPico, emAndamento) {
+    return "Evaporador " + evaporador +
+        " · inicial " + formatarPpm(ppmInicial) +
+        " · pico " + formatarPpm(ppmPico) +
+        (emAndamento ? " · em andamento" : "");
 }
 
 // GET /alertas/usuario/:idUsuario
@@ -17,14 +23,20 @@ async function listarPorUsuario(req, res) {
         var alertas = await alertaModel.listarPorUsuario(idUsuario);
         res.set("Cache-Control", "no-store");
         return res.status(200).json(alertas.map(function (alerta) {
-            var ppm = Number(alerta.ppm);
+            var ppmInicial = Number(alerta.ppmInicial);
+            var ppmPico = Number(alerta.ppmPico);
+            var emAndamento = alerta.dataHoraFim === null || alerta.dataHoraFim === undefined;
             return {
                 idAlerta: alerta.idAlerta,
                 classificacao: alerta.classificacao,
                 dataHora: alerta.dataHora,
+                dataHoraFim: alerta.dataHoraFim === undefined ? null : alerta.dataHoraFim,
+                dataEnvio: alerta.dataEnvio,
                 evaporador: alerta.evaporador,
-                ppm: ppm,
-                descricao: descreverAlerta(alerta.evaporador, ppm)
+                ppmInicial: ppmInicial,
+                ppmPico: ppmPico,
+                emAndamento: emAndamento,
+                descricao: descreverAlerta(alerta.evaporador, ppmInicial, ppmPico, emAndamento)
             };
         }));
     } catch (erro) {

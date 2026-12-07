@@ -6,7 +6,7 @@ const DURACAO_MIN = 15;           // leituras (30 s)
 const DURACAO_MAX = 60;           // leituras (2 min)
 const CHANCE_CRITICO = 0.2;       // 1 em cada 5 vazamentos é crítico
 const FAIXA_NORMAL = [0, 0.99];
-const FAIXA_ALERTA = [1.5, 8];
+const FAIXA_ALERTA = [11, 19];
 const FAIXA_CRITICO = [21, 30];
 
 function criarGeradorPpm(aleatorio = Math.random) {

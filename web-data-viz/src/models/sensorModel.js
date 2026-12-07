@@ -10,14 +10,14 @@ function listarPorEndereco(idEndereco) {
     `, [idEndereco]);
 }
 
-// Última leitura de cada sensor e se ele está ativo (leitura há no máximo 10 s).
+// Última leitura de cada sensor (vw_medidas_dashboard) e se ele está ativo (leitura há no máximo 10 s).
 var colunasStatus = `
     s.idSensor, s.evaporador,
-    (SELECT d.concentracaoAmonia FROM Dado_captado d
-      WHERE d.fkSensor = s.idSensor
-      ORDER BY d.dataHora DESC, d.idDado DESC LIMIT 1) AS ultimaPpm,
-    (SELECT TIMESTAMPDIFF(SECOND, MAX(d.dataHora), NOW()) <= 10 FROM Dado_captado d
-      WHERE d.fkSensor = s.idSensor) AS ativo
+    (SELECT v.ppm FROM vw_medidas_dashboard v
+      WHERE v.idSensor = s.idSensor
+      ORDER BY v.dataHora DESC, v.idDado DESC LIMIT 1) AS ultimaPpm,
+    (SELECT MAX(v.dataHora) >= DATE_SUB(NOW(), INTERVAL 10 SECOND) FROM vw_medidas_dashboard v
+      WHERE v.idSensor = s.idSensor) AS ativo
 `;
 
 function listarComStatus(idEndereco) {

@@ -62,12 +62,26 @@
         }
     });
 
-    // Nome da unidade do usuário (gravado no login) na barra lateral e no cabeçalho.
+    // Empresa e unidade do usuário (gravadas no login): na barra lateral, a empresa é o
+    // título e a unidade fica abaixo; no cabeçalho, aparecem como "Empresa · Unidade".
     var nomeUnidade = '';
-    try { nomeUnidade = sessionStorage.getItem('NOME_UNIDADE') || ''; } catch (_) { /* Sem sessão. */ }
-    if (nomeUnidade) {
-        document.querySelectorAll('.sidebar-workspace strong, [data-nome-unidade]').forEach(function (elemento) {
-            elemento.textContent = nomeUnidade;
+    var nomeEmpresa = '';
+    try {
+        nomeUnidade = sessionStorage.getItem('NOME_UNIDADE') || '';
+        nomeEmpresa = sessionStorage.getItem('NOME_EMPRESA') || '';
+    } catch (_) { /* Sem sessão. */ }
+    var workspaceTitulo = document.querySelector('.sidebar-workspace strong');
+    var workspaceDetalhe = document.querySelector('.sidebar-workspace small');
+    if (nomeEmpresa) {
+        if (workspaceTitulo) workspaceTitulo.textContent = nomeEmpresa;
+        if (workspaceDetalhe && nomeUnidade) workspaceDetalhe.textContent = nomeUnidade;
+    } else if (nomeUnidade && workspaceTitulo) {
+        workspaceTitulo.textContent = nomeUnidade;
+    }
+    var localMonitorado = [nomeEmpresa, nomeUnidade].filter(Boolean).join(' · ');
+    if (localMonitorado) {
+        document.querySelectorAll('[data-local-monitorado]').forEach(function (elemento) {
+            elemento.textContent = localMonitorado;
         });
     }
 
@@ -92,7 +106,7 @@
     }
     if (logoutButton) {
         logoutButton.addEventListener('click', function () {
-            ['EMAIL_USUARIO', 'NOME_USUARIO', 'ID_USUARIO', 'ID_ENDERECO', 'NOME_UNIDADE', 'SENSORES'].forEach(function (key) { sessionStorage.removeItem(key); });
+            ['EMAIL_USUARIO', 'NOME_USUARIO', 'ID_USUARIO', 'ID_ENDERECO', 'NOME_UNIDADE', 'NOME_EMPRESA', 'SENSORES'].forEach(function (key) { sessionStorage.removeItem(key); });
             window.location.assign('../pagina-login.html');
         });
     }

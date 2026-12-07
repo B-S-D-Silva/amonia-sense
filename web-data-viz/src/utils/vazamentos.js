@@ -1,4 +1,4 @@
-// Um vazamento é uma sequência de minutos seguidos em que o pico do sensor ficou acima de 1 ppm.
+// Um vazamento é uma sequência de minutos seguidos em que o sensor teve leitura de alerta (a partir de 10 ppm).
 // Recebe as linhas { idSensor, evaporador, minuto: 'AAAA-MM-DD HH:MM' } (só minutos com vazamento).
 
 function minutoAbsoluto(minuto) {

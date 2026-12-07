@@ -51,10 +51,10 @@ test('cadastro sem unidade ou código responde 400', async () => {
 });
 
 test('login devolve unidade e sensores', async () => {
-  usuarioModel.autenticar = async () => [{ id: 1, nome: 'Carlos', email: 'c@e.com', idEndereco: 1, nomeUnidade: 'Unidade Zona Leste' }];
+  usuarioModel.autenticar = async () => [{ id: 1, nome: 'Carlos', email: 'c@e.com', idEndereco: 1, nomeUnidade: 'Unidade Zona Leste', nomeEmpresa: 'Frigorífico São Paulo' }];
   sensorModel.listarPorEndereco = async (id) => (id === 1 ? [{ idSensor: 1, evaporador: '1' }] : []);
   const res = respostaFalsa();
   await controller.autenticar({ body: { emailServer: 'c@e.com', senhaServer: 'x' } }, res);
   assert.strictEqual(res.statusCode, 200);
-  assert.deepStrictEqual(res.corpo, { id: 1, nome: 'Carlos', email: 'c@e.com', idEndereco: 1, nomeUnidade: 'Unidade Zona Leste', sensores: [{ idSensor: 1, evaporador: '1' }] });
+  assert.deepStrictEqual(res.corpo, { id: 1, nome: 'Carlos', email: 'c@e.com', idEndereco: 1, nomeUnidade: 'Unidade Zona Leste', nomeEmpresa: 'Frigorífico São Paulo', sensores: [{ idSensor: 1, evaporador: '1' }] });
 });

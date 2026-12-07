@@ -3,10 +3,12 @@ var database = require("../database/config");
 function autenticar(email, senha) {
     var instrucaoSql = `
         SELECT u.idUsuario AS id, u.nome, l.email,
-               e.idEndereco, e.nome AS nomeUnidade
+               e.idEndereco, e.nome AS nomeUnidade,
+               emp.nomeFantasia AS nomeEmpresa
         FROM Usuario u
         INNER JOIN Login l ON l.fkUsuario = u.idUsuario
         INNER JOIN Endereco e ON e.idEndereco = u.fkEndereco
+        INNER JOIN Empresa emp ON emp.idEmpresa = e.fkEmpresa
         WHERE l.email = ? AND l.senha = ?;
     `;
 

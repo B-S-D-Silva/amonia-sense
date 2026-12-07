@@ -110,12 +110,13 @@
             return { rotulo: 'Inativo', acao: 'Sem captação de dados', chave: 'inactive' };
         }
 
-        // Limites da equipe: até 1 ppm estável; acima de 1 até 20 alerta; acima de 20 crítico.
-        if (valor <= 1) {
+        // Limites da equipe (NR-9 e NR-15): estável abaixo de 10 ppm; alerta de 10 até
+        // menos de 20; crítico a partir de 20.
+        if (valor < 10) {
             return { rotulo: 'Estável', acao: 'Manter rotina', chave: 'stable' };
         }
 
-        if (valor <= 20) {
+        if (valor < 20) {
             return { rotulo: 'Alerta', acao: 'Verificar área', chave: 'attention' };
         }
 
@@ -147,7 +148,7 @@
     }
 
     function capturasVazias() {
-        return { leituras: Array(24).fill(null), picos: Array(24).fill(null), recentes: [], ativo: false, atual: null };
+        return { leituras: Array(24).fill(null), picos: Array(24).fill(null), recentes: [], alertas: [], ativo: false, atual: null };
     }
 
     // Leituras de todos os sensores da unidade; repete a cada 2 s enquanto a data for hoje.
@@ -188,6 +189,7 @@
             var dados = await resposta.json();
             capturas = definirStatus(capturasDasHoras(dados.horas), dados, data);
             capturas.recentes = dados.recentes || [];
+            capturas.alertas = dados.alertas || [];
         } catch (erro) {
             console.error('Erro ao consultar as leituras do sensor:', erro);
         }
@@ -210,20 +212,18 @@
         var pico = validas.length ? Math.max.apply(null, picos.filter(Number.isFinite)) : null;
         var captacaoInativa = capturas.ativo === false || atual === null;
         var estado = captacaoInativa ? obterEstado(null) : obterEstado(atual);
-        var alertas = [];
-
-        picos.forEach(function (valor, indice) {
-            if (!Number.isFinite(valor)) return;
-            var estadoLeitura = obterEstado(valor);
-
-            if (estadoLeitura.chave !== 'stable') {
-                alertas.push({
-                    valor: valor,
-                    horario: horarios[indice],
-                    chave: estadoLeitura.chave,
-                    rotulo: estadoLeitura.rotulo
-                });
-            }
+        // Alertas gravados pela API de captura (vw_alertas_sensor): um por vazamento, com o PPM
+        // da primeira leitura (inicial) e o maior PPM do vazamento (pico). fim = null: em andamento.
+        var alertas = (capturas.alertas || []).map(function (alerta) {
+            var critico = alerta.classificacao === 'Alerta Crítico';
+            return {
+                inicio: alerta.inicio,
+                fim: alerta.fim === undefined ? null : alerta.fim,
+                ppmInicial: Number(alerta.ppmInicial),
+                ppmPico: Number(alerta.ppmPico),
+                chave: critico ? 'critical' : 'attention',
+                rotulo: critico ? 'Alerta crítico' : 'Alerta'
+            };
         });
 
         return {
