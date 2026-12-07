@@ -14,10 +14,8 @@ const PORTA_SERIAL_PADRAO = process.env.ARDUINO_PORT || process.argv[2] || null;
 // habilita ou desabilita a inserção de dados no banco de dados
 const HABILITAR_OPERACAO_INSERIR = true;
 
-// habilita ou desabilita o simulador dos sensores sem Arduino (todos menos o sensor 1)
 const HABILITAR_SIMULADOR = true;
 
-// grava a leitura e gera os alertas (usada pela leitura real e pelo simulador)
 const { registrarLeitura } = criarRegistrador(pool);
 
 const normalizarIdentificador = (valor) => String(valor ?? '').replace(/^0x/i, '').toLowerCase();
@@ -161,7 +159,6 @@ const servidor = (
     const valoresSensorGas = [];
     const estadoSensorGas = { ppm: null, capturadoEm: null };
 
-    // inicia o simulador (funciona mesmo sem o Arduino conectado)
     if (HABILITAR_SIMULADOR) {
         await iniciarSimulador(pool, registrarLeitura);
     }

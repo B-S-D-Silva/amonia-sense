@@ -1,6 +1,3 @@
-// Um vazamento é uma sequência de minutos seguidos em que o sensor teve leitura de alerta (a partir de 10 ppm).
-// Recebe as linhas { idSensor, evaporador, minuto: 'AAAA-MM-DD HH:MM' } (só minutos com vazamento).
-
 function minutoAbsoluto(minuto) {
     var partes = minuto.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/).slice(1).map(Number);
     return Date.UTC(partes[0], partes[1] - 1, partes[2], partes[3], partes[4]) / 60000;

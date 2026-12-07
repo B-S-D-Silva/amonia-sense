@@ -1,7 +1,3 @@
-// SQL das leituras e dos alertas usado por leituras.js.
-// Um alerta por vazamento: fkDado = leitura inicial, fkDadoPico = leitura do pico,
-// dataHoraFim NULL = vazamento em andamento (ver Banco-de-Dados/tabelas_v2.sql).
-
 function criarRepositorio(pool) {
     async function inserirLeitura(idSensor, ppm) {
         const [resultado] = await pool.execute(
@@ -11,7 +7,6 @@ function criarRepositorio(pool) {
         return resultado.insertId;
     }
 
-    // { idAlerta, classificacao, ppmPico } do vazamento em andamento do sensor, ou null.
     async function buscarAlertaAberto(idSensor) {
         const [linhas] = await pool.execute(
             `SELECT a.idAlerta, a.classificacao, d.concentracaoAmonia AS ppmPico
@@ -42,8 +37,6 @@ function criarRepositorio(pool) {
         );
     }
 
-    // Entrega o alerta a todos os usuários da unidade do sensor. Quem ainda o tem pendente
-    // só tem a data de envio renovada (o alerta sobe na lista).
     async function entregarAosUsuarios(idAlerta, idSensor) {
         await pool.execute(
             `INSERT INTO UsuarioAlerta (fkUsuario, fkAlerta)
@@ -55,8 +48,6 @@ function criarRepositorio(pool) {
         );
     }
 
-    // PPM das últimas leituras do sensor, mais recentes primeiro.
-    // O LIMIT vai no texto: prepared statements do mysql2 não aceitam LIMIT ? de forma confiável.
     async function ultimasLeituras(idSensor, quantidade) {
         const limite = Math.max(1, Math.floor(Number(quantidade)));
         const [linhas] = await pool.execute(
@@ -68,7 +59,6 @@ function criarRepositorio(pool) {
         return linhas.map((linha) => Number(linha.ppm));
     }
 
-    // { idDado, segundosDesde } da última leitura do sensor (relógio do banco), ou null.
     async function ultimaLeitura(idSensor) {
         const [linhas] = await pool.execute(
             `SELECT idDado, TIMESTAMPDIFF(SECOND, dataHora, NOW()) AS segundosDesde
@@ -81,9 +71,6 @@ function criarRepositorio(pool) {
         return { idDado: linhas[0].idDado, segundosDesde: Number(linhas[0].segundosDesde) };
     }
 
-    // Encerra todos os vazamentos em andamento do sensor no horário da leitura idDado.
-    // Fecha todos, e não só um, para nenhum alerta ficar "em andamento" para sempre
-    // se dois processos da API tiverem aberto alertas para o mesmo sensor.
     async function fecharAlertasAbertos(idSensor, idDado) {
         await pool.execute(
             `UPDATE Alerta a

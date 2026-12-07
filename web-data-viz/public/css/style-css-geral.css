@@ -27,7 +27,6 @@ body {
     background-color: #FFFFFF;
 }
 
-/* A página da calculadora usa fundo cinza (sem precisar mexer no HTML) */
 body:has(.calculator-page) {
     background-color: #f1f1f1;
     padding-top: 81px;
@@ -647,7 +646,6 @@ a {
     font-weight: 700;
 }
 
-/* Estilos que estavam inline no HTML de cadastro */
 
 .login_container .titulo-cadastro {
     font-size: 35px;
@@ -987,7 +985,7 @@ a {
     font-size: 14px;
 }
 
-/* Nota abaixo dos resultados  <<< MUDE O TAMANHO DA FONTE AQUI >>> */
+/* Nota abaixo dos resultados */
 
 .result-note {
     margin: 14px 3px 0;

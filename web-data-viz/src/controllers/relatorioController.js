@@ -6,7 +6,6 @@ function formatarISO(data) {
     return data.toISOString().slice(0, 10);
 }
 
-// GET /relatorios/endereco/:idEndereco/mes/:mes  (mes = AAAA-MM)
 async function mes(req, res) {
     var idEndereco = idValido(req.params.idEndereco);
     if (idEndereco === null || !mesValido(req.params.mes)) {
@@ -27,7 +26,6 @@ async function mes(req, res) {
     }
 }
 
-// GET /relatorios/endereco/:idEndereco/dia/:data  (data = AAAA-MM-DD)
 async function dia(req, res) {
     var idEndereco = idValido(req.params.idEndereco);
     var data = req.params.data;

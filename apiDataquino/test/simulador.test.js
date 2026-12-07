@@ -9,7 +9,6 @@ test('sem vazamento, os valores ficam abaixo de 1', () => {
   for (let i = 0; i < 100; i++) { const v = gerar(); assert.ok(v >= 0 && v < 1, v); }
 });
 test('vazamento de alerta dura DURACAO_MIN leituras e fica na faixa de alerta (10 a 19)', () => {
-  // início (0.001 < 0.002), duração (0 → 15), não crítico (0.9), depois 0.5 para o resto
   const gerar = criarGeradorPpm(sequencia(0.001, 0, 0.9));
   const valores = Array.from({ length: 20 }, gerar);
   assert.ok(valores.slice(0, 15).every(v => v >= 10 && v < 20), valores);

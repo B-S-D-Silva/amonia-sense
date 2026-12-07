@@ -12,7 +12,6 @@ function descreverAlerta(evaporador, ppmInicial, ppmPico, emAndamento) {
         (emAndamento ? " · em andamento" : "");
 }
 
-// GET /alertas/usuario/:idUsuario
 async function listarPorUsuario(req, res) {
     var idUsuario = idValido(req.params.idUsuario);
     if (idUsuario === null) {
@@ -45,7 +44,6 @@ async function listarPorUsuario(req, res) {
     }
 }
 
-// DELETE /alertas/:idAlerta/usuario/:idUsuario
 async function marcarVisualizado(req, res) {
     var idAlerta = idValido(req.params.idAlerta);
     var idUsuario = idValido(req.params.idUsuario);

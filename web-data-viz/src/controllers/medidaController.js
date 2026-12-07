@@ -4,8 +4,6 @@ var alertaModel = require("../models/alertaModel");
 var { idValido, dataValida } = require("../utils/validacao");
 var { converterHora, numeroOuNulo, statusAoVivo, montarMedidasEndereco } = require("../utils/medidas");
 
-// GET /medidas/sensor/:idSensor/:data[?tempoReal=1]
-// Devolve também os vazamentos (alertas) ativos no dia, com PPM inicial e pico (vw_alertas_sensor).
 async function porSensor(req, res) {
     var idSensor = idValido(req.params.idSensor);
     var data = req.params.data;
@@ -46,7 +44,6 @@ async function porSensor(req, res) {
     }
 }
 
-// GET /medidas/endereco/:idEndereco/:data
 async function porEndereco(req, res) {
     var idEndereco = idValido(req.params.idEndereco);
     var data = req.params.data;

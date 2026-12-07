@@ -1,26 +1,11 @@
 const { LIMITE_ALERTA, classificar, rotulo } = require('./classificacao');
 const { criarRepositorio } = require('./repositorioAlertas');
 
-// Quantas leituras seguidas abaixo de 10 ppm encerram um vazamento.
-// Evita fechar e reabrir o alerta a cada oscilação em volta do limite (ex.: 9,98 → 10,03 → 9,97 ppm).
 const LEITURAS_PARA_BAIXAR = 5;
 
-// Sem leituras do sensor por mais que isso (API parada, Arduino desligado), o vazamento em
-// andamento é encerrado na última leitura antes da pausa: o alerta não pode ficar "em andamento"
-// enquanto ninguém mede, nem absorver um vazamento novo dias depois. As leituras chegam a cada
-// 1 a 2 s, então um reinício rápido da API continua o mesmo alerta.
 const PAUSA_MAXIMA_SEGUNDOS = 60;
 
-// Cria a função que grava cada leitura e mantém um alerta por vazamento:
-// - primeira leitura a partir de 10 ppm: abre o alerta (PPM inicial = PPM pico) e o entrega
-//   a todos os usuários da unidade;
-// - leitura maior que o pico: atualiza o pico; se o alerta passar a crítico, entrega de novo;
-// - LEITURAS_PARA_BAIXAR leituras seguidas abaixo de 10 ppm, ou uma pausa maior que
-//   PAUSA_MAXIMA_SEGUNDOS sem leituras: fecha o alerta.
-// O alerta aberto fica no banco, então um reinício da API continua o mesmo vazamento.
 function criarRegistrador(pool, repositorio = criarRepositorio(pool)) {
-    // Leituras do mesmo sensor são processadas uma de cada vez, para duas leituras
-    // quase simultâneas não abrirem dois alertas para o mesmo vazamento.
     const filas = new Map();
 
     async function processar(idSensor, ppm) {
@@ -44,7 +29,6 @@ function criarRegistrador(pool, repositorio = criarRepositorio(pool)) {
                 await repositorio.entregarAosUsuarios(idAlerta, idSensor);
                 console.log(`${classificacao} no sensor ${idSensor}: ${ppm} ppm`);
             } else if (ppm > aberto.ppmPico) {
-                // O pico só sobe, então a classificação nunca desce dentro do alerta.
                 await repositorio.atualizarPico(aberto.idAlerta, idDado, classificacao);
                 if (classificacao !== aberto.classificacao) {
                     await repositorio.entregarAosUsuarios(aberto.idAlerta, idSensor);

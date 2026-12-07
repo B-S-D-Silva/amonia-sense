@@ -2,7 +2,6 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { criarRepositorio } = require('../src/repositorioAlertas');
 
-// Pool que registra cada consulta e devolve `linhas` (SELECT) ou um resultado de escrita.
 function poolFalso(linhas = []) {
   const chamadas = [];
   return {

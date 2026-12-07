@@ -2,14 +2,11 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { criarRegistrador, LEITURAS_PARA_BAIXAR, PAUSA_MAXIMA_SEGUNDOS } = require('../src/leituras');
 
-// Repositório em memória com a mesma interface de src/repositorioAlertas.js.
-// `atraso` (ms) faz cada método esperar, para simular o banco respondendo devagar.
-// `relogio.agora` (segundos) é o horário do "banco"; os testes o avançam para simular pausas.
 function repositorioFalso({ atraso = 0, falhar = false } = {}) {
   const relogio = { agora: 0 };
-  const leituras = []; // { idDado, idSensor, ppm, instante }
-  const alertas = [];  // { idAlerta, idSensor, classificacao, fkDado, fkDadoPico, fechado, fkDadoFim }
-  const entregas = []; // { idAlerta, idSensor }
+  const leituras = [];
+  const alertas = [];
+  const entregas = [];
   const esperar = () => new Promise((r) => setTimeout(r, atraso));
   const ppmDe = (idDado) => leituras.find((l) => l.idDado === idDado).ppm;
   const metodo = (fn) => async (...args) => {

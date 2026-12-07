@@ -186,7 +186,6 @@
             dias = [];
         }
 
-        // Se o usuário trocou de mês enquanto a resposta chegava, ignora esta resposta.
         if (seletorMes.value !== mesPedido) return;
 
         relatorioDiario = dias;

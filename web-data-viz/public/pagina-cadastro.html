@@ -242,7 +242,6 @@
 
                 const unidades = await resposta.json();
 
-                // Se a empresa mudou enquanto a resposta chegava, ignora esta resposta.
                 if (document.getElementById("input_empresa").value !== empresaId) return;
 
                 seletorUnidade.replaceChildren(new Option("Selecione sua unidade", ""));

@@ -1,7 +1,5 @@
 var database = require("../database/config");
 
-// Unidades (endereços) de uma empresa, para o select do cadastro.
-// Nunca devolve o código de acesso.
 function listarPorEmpresa(idEmpresa) {
     return database.executar(`
         SELECT idEndereco AS id, nome
@@ -11,7 +9,6 @@ function listarPorEmpresa(idEmpresa) {
     `, [idEmpresa]);
 }
 
-// Devolve [{ idEndereco }] se o código for o daquela unidade, ou [] se não for.
 function validarCodigo(idEndereco, codigoAcesso) {
     return database.executar(`
         SELECT idEndereco

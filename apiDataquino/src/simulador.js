@@ -1,10 +1,7 @@
-// Simula leituras para os sensores que não têm Arduino (todos menos o sensor 1)
-// e grava no banco pela mesma função usada pela leitura real.
-
-const CHANCE_VAZAMENTO = 0.002;   // por leitura: ~1 vazamento a cada 17 min por sensor (leituras a cada 2 s)
-const DURACAO_MIN = 15;           // leituras (30 s)
-const DURACAO_MAX = 60;           // leituras (2 min)
-const CHANCE_CRITICO = 0.2;       // 1 em cada 5 vazamentos é crítico
+const CHANCE_VAZAMENTO = 0.002;
+const DURACAO_MIN = 15;
+const DURACAO_MAX = 60;
+const CHANCE_CRITICO = 0.2;
 const FAIXA_NORMAL = [0, 0.99];
 const FAIXA_ALERTA = [11, 19];
 const FAIXA_CRITICO = [21, 30];
@@ -24,7 +21,6 @@ function criarGeradorPpm(aleatorio = Math.random) {
     };
 }
 
-// Se o banco ainda não estiver no ar, tenta de novo a cada esperaRetentativaMs.
 async function iniciarSimulador(pool, registrarLeitura, intervaloMs = 2000, esperaRetentativaMs = 5000) {
     let sensores;
     try {

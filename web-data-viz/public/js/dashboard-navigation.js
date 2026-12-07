@@ -20,7 +20,7 @@
     var overlay = document.querySelector('.sidebar-overlay');
     var mobile = window.matchMedia('(max-width: 900px)');
     var collapsed = false;
-    try { collapsed = localStorage.getItem('amoniasense.sidebar.collapsed') === 'true'; } catch (_) { /* Armazenamento indisponível. */ }
+    try { collapsed = localStorage.getItem('amoniasense.sidebar.collapsed') === 'true'; } catch (_) {}
 
     function updateLayout(openMobile) {
         var open = mobile.matches && openMobile;
@@ -39,7 +39,7 @@
             mobileButton.focus();
         } else {
             collapsed = !collapsed;
-            try { localStorage.setItem('amoniasense.sidebar.collapsed', String(collapsed)); } catch (_) { /* Preferência somente nesta página. */ }
+            try { localStorage.setItem('amoniasense.sidebar.collapsed', String(collapsed)); } catch (_) {}
             updateLayout(false);
         }
     });
@@ -62,14 +62,12 @@
         }
     });
 
-    // Empresa e unidade do usuário (gravadas no login): na barra lateral, a empresa é o
-    // título e a unidade fica abaixo; no cabeçalho, aparecem como "Empresa · Unidade".
     var nomeUnidade = '';
     var nomeEmpresa = '';
     try {
         nomeUnidade = sessionStorage.getItem('NOME_UNIDADE') || '';
         nomeEmpresa = sessionStorage.getItem('NOME_EMPRESA') || '';
-    } catch (_) { /* Sem sessão. */ }
+    } catch (_) {}
     var workspaceTitulo = document.querySelector('.sidebar-workspace strong');
     var workspaceDetalhe = document.querySelector('.sidebar-workspace small');
     if (nomeEmpresa) {
@@ -90,8 +88,7 @@
     try {
         name = sessionStorage.getItem('NOME_USUARIO') || '';
         signedIn = Boolean(sessionStorage.getItem('ID_USUARIO') && sessionStorage.getItem('EMAIL_USUARIO'));
-    } catch (_) { /* A visita demonstrativa não depende de armazenamento. */ }
-    // Elementos opcionais da sidebar: a ausência de um deles não deve interromper o restante do script.
+    } catch (_) {}
     var userName = document.querySelector('.sidebar-user-name');
     var userStatus = document.querySelector('.sidebar-user-status');
     var userAvatar = document.querySelector('.user-avatar');

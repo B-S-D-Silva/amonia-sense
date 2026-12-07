@@ -1,5 +1,3 @@
-// Conexão com o MySQL compartilhada pela leitura serial e pelo simulador.
-// As credenciais vêm do mesmo arquivo usado pelo site: web-data-viz/.env.dev
 const path = require('path');
 const mysql = require('mysql2');
 

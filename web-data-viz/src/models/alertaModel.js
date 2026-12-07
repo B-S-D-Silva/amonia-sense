@@ -1,7 +1,5 @@
 var database = require("../database/config");
 
-// Alertas pendentes do usuário (os que ainda estão em UsuarioAlerta). A ordem segue a data de
-// envio: um alerta que acabou de virar crítico é reenviado e sobe para o topo.
 function listarPorUsuario(idUsuario) {
     return database.executar(`
         SELECT a.idAlerta, a.classificacao, a.dataHora, a.dataHoraFim, ua.dataEnvio,
@@ -14,9 +12,6 @@ function listarPorUsuario(idUsuario) {
     `, [idUsuario]);
 }
 
-// Vazamentos (alertas) que estiveram ativos no dia, em ordem cronológica ("Alertas do dia" do
-// evaporador): abertos antes do fim do dia e ainda abertos ou encerrados depois do início dele.
-// Assim um vazamento que atravessa a meia-noite aparece nos dois dias.
 function listarPorSensorDia(idSensor, data) {
     return database.executar(`
         SELECT idAlerta, classificacao,
@@ -29,8 +24,6 @@ function listarPorSensorDia(idSensor, data) {
     `, [idSensor, data, data]);
 }
 
-// "Marcar como visto": tira o alerta da lista de pendentes do usuário.
-// O alerta continua gravado em Alerta para os relatórios.
 function marcarVisualizado(idAlerta, idUsuario) {
     return database.executar(`
         DELETE FROM UsuarioAlerta

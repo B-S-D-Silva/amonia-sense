@@ -26,7 +26,6 @@ test('relatórios de vazamento consultam a view de leituras acima do limite', as
 
   assert.match(sql, /FROM vw_leituras_vazamento/);
   assert.doesNotMatch(sql, /Dado_captado/);
-  // O limite de alerta fica só na view, não repetido na consulta.
   assert.doesNotMatch(sql, /ppm\s*[<>]=?\s*\d/);
   assert.match(sql, /WHERE idEndereco = \? AND dataHora >= \? AND dataHora < \?/);
   assert.deepStrictEqual(params, [1, '2026-12-01', '2027-01-01']);

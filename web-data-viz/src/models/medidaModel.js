@@ -1,9 +1,5 @@
 var database = require("../database/config");
 
-// As consultas usam vw_medidas_dashboard (leitura + sensor + unidade + estado).
-// A última leitura de cada hora é buscada só dentro daquela hora, pelo índice (fkSensor, dataHora).
-
-// Para cada hora do dia: o pico e a última leitura do sensor.
 function buscarHorasSensor(idSensor, data) {
     return database.executar(`
         SELECT horas.hora, horas.pico,
@@ -26,7 +22,6 @@ function buscarHorasSensor(idSensor, data) {
     `, [idSensor, data, data, idSensor, data, data]);
 }
 
-// Últimas 60 leituras do sensor no dia (mais recentes primeiro).
 function buscarRecentesSensor(idSensor, data) {
     return database.executar(`
         SELECT idDado AS id,
@@ -41,7 +36,6 @@ function buscarRecentesSensor(idSensor, data) {
     `, [idSensor, data, data]);
 }
 
-// Últimas 60 leituras do sensor, independente da data do computador do usuário.
 function buscarUltimasSensor(idSensor) {
     return database.executar(`
         SELECT idDado AS id,
@@ -55,7 +49,6 @@ function buscarUltimasSensor(idSensor) {
     `, [idSensor]);
 }
 
-// Mesma lógica de buscarHorasSensor, para todos os sensores de uma unidade.
 function buscarHorasEndereco(idEndereco, data) {
     return database.executar(`
         SELECT horas.idSensor, horas.hora, horas.pico,

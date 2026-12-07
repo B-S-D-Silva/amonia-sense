@@ -9,7 +9,6 @@
         'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
         'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
     ];
-    // Os evaporadores são os sensores da unidade do usuário, gravados na sessão pelo login.
     function lerSensoresDaSessao() {
         try {
             var sensores = JSON.parse(global.sessionStorage.getItem('SENSORES') || '[]');
@@ -110,8 +109,6 @@
             return { rotulo: 'Inativo', acao: 'Sem captação de dados', chave: 'inactive' };
         }
 
-        // Limites da equipe (NR-9 e NR-15): estável abaixo de 10 ppm; alerta de 10 até
-        // menos de 20; crítico a partir de 20.
         if (valor < 10) {
             return { rotulo: 'Estável', acao: 'Manter rotina', chave: 'stable' };
         }
@@ -123,7 +120,6 @@
         return { rotulo: 'Alerta crítico', acao: 'Evacuar área', chave: 'critical' };
     }
 
-    // Converte as horas devolvidas pela API em vetores de 24 posições.
     function capturasDasHoras(horas) {
         var leituras = Array(24).fill(null);
         var picos = Array(24).fill(null);
@@ -134,7 +130,6 @@
         return { leituras: leituras, picos: picos };
     }
 
-    // Hoje: status ao vivo da API. Outro dia: ativo se houve leitura, atual = última hora com leitura.
     function definirStatus(capturas, item, dataISO) {
         if (dataISO === dataHojeISO()) {
             capturas.ativo = item.ativo === true;
@@ -151,7 +146,6 @@
         return { leituras: Array(24).fill(null), picos: Array(24).fill(null), recentes: [], alertas: [], ativo: false, atual: null };
     }
 
-    // Leituras de todos os sensores da unidade; repete a cada 2 s enquanto a data for hoje.
     async function acompanharEndereco(idEndereco, data, renderizar) {
         var capturasPorSensor = [];
 
@@ -176,7 +170,6 @@
         }
     }
 
-    // Leituras de um sensor; repete a cada 2 s enquanto a data for hoje.
     async function acompanharSensor(idSensor, data, renderizar, tempoReal) {
         var consultarTempoReal = tempoReal || data === dataHojeISO();
         var capturas = capturasVazias();
@@ -212,8 +205,6 @@
         var pico = validas.length ? Math.max.apply(null, picos.filter(Number.isFinite)) : null;
         var captacaoInativa = capturas.ativo === false || atual === null;
         var estado = captacaoInativa ? obterEstado(null) : obterEstado(atual);
-        // Alertas gravados pela API de captura (vw_alertas_sensor): um por vazamento, com o PPM
-        // da primeira leitura (inicial) e o maior PPM do vazamento (pico). fim = null: em andamento.
         var alertas = (capturas.alertas || []).map(function (alerta) {
             var critico = alerta.classificacao === 'Alerta Crítico';
             return {

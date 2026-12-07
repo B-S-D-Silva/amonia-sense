@@ -15,8 +15,6 @@ function autenticar(email, senha) {
     return database.executar(instrucaoSql, [email, senha]);
 }
 
-// Grava o usuário e o login juntos: se o login falhar (ex.: e-mail repetido),
-// o usuário também não fica gravado.
 function cadastrar(nome, documento, telefone, email, dtNasc, senha, idEndereco) {
     return database.transacao(async function (executar) {
         var resultadoUsuario = await executar(`

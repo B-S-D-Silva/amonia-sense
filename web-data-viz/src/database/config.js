@@ -40,9 +40,6 @@ function executar(instrucao, valores = []) {
     });
 }
 
-// Executa várias instruções na mesma conexão, dentro de uma transação.
-// O callback recebe executar(instrucao, valores). Se ele terminar sem erro, faz commit;
-// se der erro, faz rollback e repassa o erro.
 function transacao(callback) {
 
     if (process.env.AMBIENTE_PROCESSO !== "producao" && process.env.AMBIENTE_PROCESSO !== "desenvolvimento") {

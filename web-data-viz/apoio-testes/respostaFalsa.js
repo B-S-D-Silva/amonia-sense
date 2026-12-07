@@ -1,4 +1,3 @@
-// Resposta falsa do Express para testar controllers sem servidor.
 function respostaFalsa() {
   return {
     statusCode: 200, corpo: undefined,

@@ -2,7 +2,6 @@ var sensorModel = require("../models/sensorModel");
 var { idValido } = require("../utils/validacao");
 var { statusAoVivo } = require("../utils/medidas");
 
-// GET /sensores/endereco/:idEndereco
 async function listarComStatus(req, res) {
     var idEndereco = idValido(req.params.idEndereco);
     if (idEndereco === null) {

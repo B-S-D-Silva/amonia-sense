@@ -1,8 +1,6 @@
 (function (global) {
     'use strict';
 
-    // Relatórios de vazamento da unidade do usuário, calculados pela API a partir do banco.
-
     function formatarDuracao(minutos) {
         var horas = Math.floor(minutos / 60);
         var restante = minutos % 60;
@@ -33,13 +31,11 @@
         return resposta.json();
     }
 
-    // [{ dia, dataISO, duracaoTotalMinutos, quantidadeVazamentos }] para cada dia do mês.
     function criarMes(ano, mes) {
         return buscar('/relatorios/endereco/' + encodeURIComponent(idEndereco()) +
             '/mes/' + ano + '-' + String(mes).padStart(2, '0'));
     }
 
-    // { dataISO, duracaoTotalMinutos, vazamentos: [...] } ou null se a data for inválida ou der erro.
     async function obterDia(dataISO) {
         if (!dataValida(dataISO)) return null;
 
